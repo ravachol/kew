@@ -40,73 +40,45 @@ int get_num_progress_bars(void)
         return model->state.ui.num_progress_bars;
 }
 
-void seek_forward(Model *model)
+static void seek_one_step(Model *model, bool is_forward)
 {
         if (!model->songdata_ok)
                 return;
 
-        AppState *state = &model->state;
         Node *current = get_current_song();
         if (current == NULL)
                 return;
 
         SongData *songdata = model->songdata;
-
-        if (!songdata)
+        if (songdata == NULL)
                 return;
 
-        double duration = songdata->duration;
-
-        if (duration <= 0.0)
+        double song_duration = songdata->duration;
+        if (song_duration <= 0.0)
                 return;
 
-        double step_percent = 100.0 / get_num_progress_bars();
-
-        int seconds = (int)(duration * (step_percent / 100.0));
+        double step_duration = 1.0 / get_num_progress_bars();
+        int seconds = (int)(song_duration * step_duration);
 
         if (seconds == 0)
                 seconds = 1;
 
-        seek(seconds);
+        seek(is_forward ? seconds : -seconds);
 
         set_dirty(DIRTY_FOOTER);
 
-        state->ui.isFastForwarding = true;
+        model->state.ui.isFastForwarding = is_forward;
+        model->state.ui.isRewinding = !is_forward;
+}
+
+void seek_forward(Model *model)
+{
+        seek_one_step(model, true);
 }
 
 void seek_back(Model *model)
 {
-        if (!model->songdata_ok)
-                return;
-
-        AppState *state = &model->state;
-        Node *current = get_current_song();
-
-        if (current == NULL)
-                return;
-
-        SongData *songdata = model->songdata;
-
-        if (!songdata)
-                return;
-
-        double duration = songdata->duration;
-
-        if (duration <= 0.0)
-                return;
-
-        double step_percent = 100.0 / get_num_progress_bars();
-
-        int seconds = (int)(duration * (step_percent / 100.0));
-
-        if (seconds == 0)
-                seconds = 1;
-
-        seek(-seconds);
-
-        set_dirty(DIRTY_FOOTER);
-
-        state->ui.isRewinding = true;
+        seek_one_step(model, false);
 }
 
 void cycle_color_mode(void)
