@@ -9,7 +9,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-10-17 16:14+0200\n"
-"PO-Revision-Date: 2026-10-17 16:59+0200\n"
+"PO-Revision-Date: 2026-12-10 19:18+0100\n"
 "Last-Translator: victorhck <victorhck@mailbox.org>\n"
 "Language-Team: Spanish <victorhck@mailbox.org>\n"
 "Language: es\n"
@@ -17,7 +17,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
-"X-Generator: Lokalize 26.08.2\n"
+"X-Generator: Lokalize 26.08.3\n"
 
 #: src/common/appstate.c:354
 msgid " [F2 Playlist|F3 Library|F4 Track|F5 Search|F6 Help]"
@@ -235,7 +235,7 @@ msgstr " · Mostrar la letra de la canción: %s"
 #: src/ui/components.c:3246
 #, c-format
 msgid " · Seek: %s and %s"
-msgstr "· Buscar: %s y %s"
+msgstr " · Buscar: %s y %s"
 
 #: src/ui/components.c:3249
 #, c-format
