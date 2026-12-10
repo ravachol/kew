@@ -135,7 +135,7 @@ struct Msg handle_name_playlist_event(struct tb_event *ev)
         return event;
 }
 
-struct Msg handle_search_event(struct tb_event *ev, Model *model)
+struct Msg handle_search_event(struct tb_event *ev)
 {
         struct Msg event = {0};
         event.type = MSG_NONE;
@@ -175,6 +175,7 @@ struct Msg handle_search_event(struct tb_event *ev, Model *model)
                                 tb_utf8_unicode_to_char(keybuf, ev->ch);
                                 add_to_search_text(keybuf);
                                 reset_search_result();
+                                Model *model = get_model();
                                 fuzzy_search(model->state.ui.search_text, get_library());
                                 event.type = MSG_SEARCH;
                         }
@@ -804,7 +805,7 @@ static gboolean on_tb_input(GIOChannel *source, GIOCondition cond, gpointer data
                         while (tb_peek_event(&ev, 0) == 0) {
                                 bool isMouseEvent = handle_mouse_event(&ev, &msg, true);
                                 if (!isMouseEvent) {
-                                        msg = handle_search_event(&ev, get_model());
+                                        msg = handle_search_event(&ev);
                                         if (msg.type == MSG_NONE)
                                                 msg = map_tb_key_to_event(&ev);
                                 }
@@ -973,7 +974,7 @@ static gboolean on_tb_input(GIOChannel *source, GIOCondition cond, gpointer data
                         while (tb_peek_event(&ev, 0) == 0) {
                                 bool isMouseEvent = handle_mouse_event(&ev, &msg, true);
                                 if (!isMouseEvent) {
-                                        msg = handle_search_event(&ev, get_model());
+                                        msg = handle_search_event(&ev);
                                         if (msg.type == MSG_NONE)
                                                 msg = map_tb_key_to_event(&ev);
                                 }
