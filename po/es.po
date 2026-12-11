@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-17 16:14+0200\n"
+"POT-Creation-Date: 2026-12-10 20:55+0100\n"
 "PO-Revision-Date: 2026-12-10 19:18+0100\n"
 "Last-Translator: victorhck <victorhck@mailbox.org>\n"
 "Language-Team: Spanish <victorhck@mailbox.org>\n"
@@ -19,50 +19,50 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "X-Generator: Lokalize 26.08.3\n"
 
-#: src/common/appstate.c:354
+#: src/common/appstate.c:355
 msgid " [F2 Playlist|F3 Library|F4 Track|F5 Search|F6 Help]"
 msgstr " [F2 Lista|F3 Biblioteca|F4 Pista|F5 Buscar|F6 Ayuda]"
 
-#: src/data/playlist.c:238
+#: src/data/playlist.c:239
 #, c-format
 msgid "Playlist too large to allocate.\n"
 msgstr "Lista de reproducción demasiado grande para asignar.\n"
 
-#: src/data/playlist.c:245
+#: src/data/playlist.c:246
 #, c-format
 msgid "Memory allocation error.\n"
 msgstr "Error de asignación de memoria.\n"
 
-#: src/data/playlist.c:335 src/data/playlist.c:348
+#: src/data/playlist.c:336 src/data/playlist.c:349
 msgid "Memory allocation error."
 msgstr "Error de asignación de memoria."
 
-#: src/data/playlist.c:417
+#: src/data/playlist.c:418
 #, c-format
 msgid "Failed to allocate memory."
 msgstr "No se pudo asignar memoria."
 
-#: src/data/playlist.c:528 src/data/playlist.c:720
+#: src/data/playlist.c:529 src/data/playlist.c:721
 #, c-format
 msgid "Failed to open directory: %s\n"
 msgstr "No pude abrir el directorio: %s\n"
 
-#: src/data/playlist.c:593 src/data/playlist.c:727
+#: src/data/playlist.c:594 src/data/playlist.c:728
 #, c-format
 msgid "Failed to compile regular expression\n"
 msgstr "No se ha conseguido compilar la expresión regular\n"
 
-#: src/data/playlist.c:738
+#: src/data/playlist.c:739
 #, c-format
 msgid "Failed to scan directory: %s\n"
 msgstr "No se ha podido escanear el directorio: %s\n"
 
-#: src/data/playlist.c:1047
+#: src/data/playlist.c:1065
 #, c-format
 msgid "Music not found\n"
 msgstr "Música no encontrada\n"
 
-#: src/ops/playlist_ops.c:983
+#: src/ops/playlist_ops.c:985
 #, c-format
 msgid ""
 "Couldn't find any songs in the special playlist. Add a song by pressing '.' "
@@ -71,253 +71,20 @@ msgstr ""
 "No se encontró ninguna canción en la lista especial. Añade una canción "
 "pulsando '.' mientras se está reproduciendo. \n"
 
-#: src/sys/mpris.c:1644
+#: src/sys/mpris.c:1691
 #, c-format
 msgid "Failed to own D-Bus name: %s\n"
 msgstr "No se pudo obtener el nombre del D-Bus: %s\n"
 
-#: src/ui/components.c:559
-msgid "─ MUSIC LIBRARY ─"
-msgstr "─ BIBLIOTECA DE MÚSICA ─"
-
-#: src/ui/components.c:1721
-msgid "─ PLAYLIST ─"
-msgstr "─ LISTA DE REPRODUCCIÓN ─"
-
-#: src/ui/components.c:1902
+#: src/ui/render_ui.c:155
 #, c-format
-msgid " Select:↑/↓ or k/j. Accept:%s. Clear:%s."
-msgstr " Seleccionar:↑/↓ o k/j. Aceptar:%s. Borrar:%s."
+msgid "Run man kew for help.\n"
+msgstr "Para obtener  ayuda, ejecuta man kew. \n"
 
-#: src/ui/components.c:1907
+#: src/ui/render_ui.c:280
 #, c-format
-msgid " Scroll:PgUp/PgDn. Remove:%s. Move songs:%s/%s. Save:%s"
-msgstr " Scroll:RePág/AvPág. Eliminar:%s. Mover canciones:%s/%s. Guardar:%s"
-
-#: src/ui/components.c:1913
-#, c-format
-msgid " Scroll:Fn+↑/↓. Remove:%s. Move songs:%s/%s. Save:%s"
-msgstr " Scroll:Fn+↑/↓. Eliminar:%s. Mover canciones:%s/%s. Guardar:%s"
-
-#: src/ui/components.c:1944
-#, c-format
-msgid " Select:↑/↓ or k/j. Enqueue/Dequeue:%s. Play:%s."
-msgstr " Seleccionar:↑/↓ o k/j. Poner/Quitar de la lista:%s. Reproducir:%s."
-
-#: src/ui/components.c:1949
-#, c-format
-msgid " Scroll:Fn+↑/↓. Update:%s. Sort:%s."
-msgstr " Scroll:Fn+↑/↓. Actualizar:%s. Ordenar:%s."
-
-#: src/ui/components.c:1951
-#, c-format
-msgid " Scroll:PgUp/PgDn. Update:%s. Sort:%s."
-msgstr " Scroll:RePág/AvPág. Actualizar:%s. Ordenar:%s."
-
-#: src/ui/components.c:1976
-#, c-format
-msgid "Select:↑/↓. Enqueue:%s. Play:%s."
-msgstr "Seleccionar:↑/↓. Añadir a la lista:%s. Reproducir:%s."
-
-#: src/ui/components.c:2701
-#, c-format
-msgid "No lyrics available. Press %s to go back."
-msgstr "No hay letras disponibles. Pulsa %s para retroceder."
-
-#: src/ui/components.c:3075
-msgid "kew version: "
-msgstr "Versión de kew: "
-
-#: src/ui/components.c:3114 src/ui/components.c:3115
-msgid " Love kew? ❤️ "
-msgstr " ¿Te gusta kew? ❤️ "
-
-#: src/ui/components.c:3144 src/ui/components.c:3145 src/ui/components.c:3152
-#: src/ui/components.c:3153 src/ui/components.c:3160
-#, c-format
-msgid " Theme: "
-msgstr " Tema: "
-
-#: src/ui/components.c:3146 src/ui/components.c:3147 src/ui/components.c:3154
-#: src/ui/components.c:3155
-msgid "Using "
-msgstr "Usando "
-
-#: src/ui/components.c:3148 src/ui/components.c:3149
-msgid "One Color "
-msgstr "Color sólido "
-
-#: src/ui/components.c:3150 src/ui/components.c:3158
-msgid "From Track Covers"
-msgstr "De las portadas de los discos"
-
-#: src/ui/components.c:3156 src/ui/components.c:3157
-msgid "Colors "
-msgstr "Colores "
-
-#: src/ui/components.c:3166 src/ui/components.c:3167
-msgid " Author: "
-msgstr " Autor: "
-
-#: src/ui/components.c:3183
-msgid " Basic"
-msgstr " Básico"
-
-#: src/ui/components.c:3190
-#, c-format
-msgid " · Play/Pause: %s"
-msgstr " · Reproducir/Pausar: %s"
-
-#: src/ui/components.c:3191
-#, c-format
-msgid " · Enqueue/Dequeue: %s"
-msgstr " · Poner/Quitar de la lista de reproducción: %s"
-
-#: src/ui/components.c:3192
-#, c-format
-msgid " · Immediate Play: %s"
-msgstr " · Reproducción inmediata: %s"
-
-#: src/ui/components.c:3193
-#, c-format
-msgid " · Switch tracks: %s and %s"
-msgstr " · Intercambiar pistas: %s y %s"
-
-#: src/ui/components.c:3196
-#, c-format
-msgid " · Volume: %s and %s"
-msgstr " · Volumen: %s y %s"
-
-#: src/ui/components.c:3199
-#, c-format
-msgid " · Shuffle: %s"
-msgstr " · Reproducción aleatoria: %s"
-
-#: src/ui/components.c:3200
-#, c-format
-msgid " · Repeat: %s (repeat/repeat list/off)"
-msgstr " · Modo de repetición: %s (repetir/repetir lista/apagado)"
-
-#: src/ui/components.c:3202
-#, c-format
-msgid " · Clear Playlist: %s"
-msgstr " · Limpiar lista de reproducción: %s"
-
-#: src/ui/components.c:3203
-#, c-format
-msgid " · Scroll: %s, %s"
-msgstr " · Desplazar: %s, %s"
-
-#: src/ui/components.c:3206
-#, c-format
-msgid " · Stop: %s"
-msgstr " · Detener: %s"
-
-#: src/ui/components.c:3215
-#, c-format
-msgid " · Change View: %s or %s, %s, %s, %s, %s or click the footer"
-msgstr " · Cambiar vista: %s o %s, %s, %s, %s, %s o clic en el parte inferior"
-
-#: src/ui/components.c:3229
-#, c-format
-msgid " · Quit: %s"
-msgstr " · Salir: %s"
-
-#: src/ui/components.c:3237
-msgid " Advanced"
-msgstr " Avanzado"
-
-#: src/ui/components.c:3244
-#, c-format
-msgid " · Toggle Lyrics Page: %s"
-msgstr " · Mostrar la letra de la canción: %s"
-
-#: src/ui/components.c:3246
-#, c-format
-msgid " · Seek: %s and %s"
-msgstr " · Buscar: %s y %s"
-
-#: src/ui/components.c:3249
-#, c-format
-msgid " · Update Library: %s"
-msgstr " · Actualizar biblioteca: %s"
-
-#: src/ui/components.c:3250
-#, c-format
-msgid " · Sort Library: %s"
-msgstr " · Ordenar biblioteca: %s"
-
-#: src/ui/components.c:3251
-#, c-format
-msgid " · Move songs: %s/%s"
-msgstr " · Mover canciones: %s/%s"
-
-#: src/ui/components.c:3254
-#, c-format
-msgid " · Delete from Playlist: %s"
-msgstr " · Eliminar de la lista de reproducción: %s"
-
-#: src/ui/components.c:3255
-#, c-format
-msgid " · Cycle Color Mode: %s"
-msgstr " · Modo de color (pulsar repetidamente para ver las opciones): %s"
-
-#: src/ui/components.c:3257
-#, c-format
-msgid " · Cycle Themes: %s"
-msgstr " · Temas de color (pulsar repetidamente para ver las opciones): %s"
-
-#: src/ui/components.c:3258
-#, c-format
-msgid " · Cycle Visualization: %s (requires plugin)"
-msgstr ""
-" · Visualización (pulsar repetidamente para ver las opciones) : %s (requiere u"
-"n complemento)"
-
-#: src/ui/components.c:3260
-#, c-format
-msgid " · Cycle Visualizer Mode: %s"
-msgstr ""
-" · Modo del visualizador (pulsar repetidamente para ver las opciones): %s"
-
-#: src/ui/components.c:3262
-#, c-format
-msgid " · Toggle ASCII Cover: %s (disables visualizations)"
-msgstr " · Cambiar a portada en ASCII: %s (desactiva la visualización)"
-
-#: src/ui/components.c:3264
-#, c-format
-msgid " · Toggle Notifications: %s"
-msgstr " · Activar/Desactivar notificaciones: %s"
-
-#: src/ui/components.c:3266
-#, c-format
-msgid " · Toggle Crossfade (experimental) On: %s"
-msgstr " · Activar el fundido cruzado (experimental) On: %s"
-
-#: src/ui/components.c:3269
-#, c-format
-msgid " · Crossfade (experimental): quick %s medium %s slow %s"
-msgstr " · Fundido (experimental): rápido %s mediano %s lento %s"
-
-#: src/ui/components.c:3274
-#, c-format
-msgid " · Export Playlist: %s"
-msgstr " · Exportar lista de reproducción: %s"
-
-#: src/ui/components.c:3276
-#, c-format
-msgid " · Add Song To 'kew favorites.m3u': %s (run with 'kew .')"
-msgstr " · Añadir canción a 'kew favorites.m3u': %s (ejecutar con 'kew .')"
-
-#: src/ui/components.c:3289 src/ui/components.c:3290
-msgid " Homepage: "
-msgstr " Página web: "
-
-#: src/ui/components.c:3406
-#, c-format
-msgid "Search:"
-msgstr "Buscar:"
+msgid "   kew version: "
+msgstr "   Versión de kew: "
 
 #: src/ui/cli.c:156 src/ui/cli.c:190
 #, c-format
@@ -361,20 +128,266 @@ msgstr ""
 msgid "Music Library not found.\n"
 msgstr "No se encontró la biblioteca de música.\n"
 
-#: src/ui/render_ui.c:152
-#, c-format
-msgid "Run man kew for help.\n"
-msgstr "Para obtener  ayuda, ejecuta man kew. \n"
-
-#: src/ui/render_ui.c:277
-#, c-format
-msgid "   kew version: "
-msgstr "   Versión de kew: "
-
-#: src/ui/settings.c:447
+#: src/ui/settings.c:438
 #, c-format
 msgid "%s Playlist|%s Library|%s Track|%s Search|%s Help"
 msgstr "%s Lista|%s Biblioteca|%s Pista|%s Buscar|%s Ayuda"
+
+#: src/ui/components.c:593
+msgid "─ MUSIC LIBRARY ─"
+msgstr "─ BIBLIOTECA DE MÚSICA ─"
+
+#: src/ui/components.c:1767
+msgid "─ PLAYLIST ─"
+msgstr "─ LISTA DE REPRODUCCIÓN ─"
+
+#: src/ui/components.c:1950
+#, c-format
+msgid " Select:↑/↓ or k/j. Accept:%s. Clear:%s."
+msgstr " Seleccionar:↑/↓ o k/j. Aceptar:%s. Borrar:%s."
+
+#: src/ui/components.c:1955
+#, c-format
+msgid " Scroll:PgUp/PgDn. Remove:%s. Move songs:%s/%s. Save:%s"
+msgstr " Scroll:RePág/AvPág. Eliminar:%s. Mover canciones:%s/%s. Guardar:%s"
+
+#: src/ui/components.c:1961
+#, c-format
+msgid " Scroll:Fn+↑/↓. Remove:%s. Move songs:%s/%s. Save:%s"
+msgstr " Scroll:Fn+↑/↓. Eliminar:%s. Mover canciones:%s/%s. Guardar:%s"
+
+#: src/ui/components.c:2000
+#, c-format
+msgid " Select:↑/↓ or k/j. Open/Enqueue:%s. Play:%s."
+msgstr " Seleccionar:↑/↓ o k/j. Abierta / Encolar:%s. Reproducir:%s."
+
+#: src/ui/components.c:2005
+#, c-format
+msgid " Scroll:Fn+↑/↓. Update:%s. Sort:%s."
+msgstr " Scroll:Fn+↑/↓. Actualizar:%s. Ordenar:%s."
+
+#: src/ui/components.c:2007
+#, c-format
+msgid " Scroll:PgUp/PgDn. Update:%s. Sort:%s."
+msgstr " Scroll:RePág/AvPág. Actualizar:%s. Ordenar:%s."
+
+#: src/ui/components.c:2032
+#, c-format
+msgid "Select:↑/↓. Open/Enqueue:%s. Play:%s."
+msgstr "Seleccionar:↑/↓. Abierta / Encolar:%s. Reproducir:%s."
+
+#: src/ui/components.c:2757
+#, c-format
+msgid "No lyrics available. Press %s to go back."
+msgstr "No hay letras disponibles. Pulsa %s para retroceder."
+
+#: src/ui/components.c:3130
+msgid "kew version: "
+msgstr "Versión de kew: "
+
+#: src/ui/components.c:3169 src/ui/components.c:3170
+msgid " Love kew? ❤️ "
+msgstr " ¿Te gusta kew? ❤️ "
+
+#: src/ui/components.c:3199 src/ui/components.c:3200 src/ui/components.c:3207
+#: src/ui/components.c:3208 src/ui/components.c:3215
+#, c-format
+msgid " Theme: "
+msgstr " Tema: "
+
+#: src/ui/components.c:3201 src/ui/components.c:3202 src/ui/components.c:3209
+#: src/ui/components.c:3210
+msgid "Using "
+msgstr "Usando "
+
+#: src/ui/components.c:3203 src/ui/components.c:3204
+msgid "One Color "
+msgstr "Color sólido "
+
+#: src/ui/components.c:3205 src/ui/components.c:3213
+msgid "From Track Covers"
+msgstr "De las portadas de los discos"
+
+#: src/ui/components.c:3211 src/ui/components.c:3212
+msgid "Colors "
+msgstr "Colores "
+
+#: src/ui/components.c:3221 src/ui/components.c:3222
+msgid " Author: "
+msgstr " Autor: "
+
+#: src/ui/components.c:3238
+msgid " Basic"
+msgstr " Básico"
+
+#: src/ui/components.c:3245
+#, c-format
+msgid " · Play/Pause: %s"
+msgstr " · Reproducir/Pausar: %s"
+
+#: src/ui/components.c:3246
+#, c-format
+msgid " · Open folder or Enqueue/Dequeue: %s"
+msgstr " · Abrir carpeta o añadir a la cola/quitar de la cola: %s"
+
+#: src/ui/components.c:3247
+#, c-format
+msgid " · Immediate Play: %s"
+msgstr " · Reproducción inmediata: %s"
+
+#: src/ui/components.c:3248
+#, c-format
+msgid " · Switch tracks: %s and %s"
+msgstr " · Intercambiar pistas: %s y %s"
+
+#: src/ui/components.c:3251
+#, c-format
+msgid " · Volume: %s and %s"
+msgstr " · Volumen: %s y %s"
+
+#: src/ui/components.c:3254
+#, c-format
+msgid " · Shuffle: %s"
+msgstr " · Reproducción aleatoria: %s"
+
+#: src/ui/components.c:3255
+#, c-format
+msgid " · Repeat: %s (repeat/repeat list/off)"
+msgstr " · Modo de repetición: %s (repetir/repetir lista/apagado)"
+
+#: src/ui/components.c:3257
+#, c-format
+msgid " · Clear Playlist: %s"
+msgstr " · Limpiar lista de reproducción: %s"
+
+#: src/ui/components.c:3258
+#, c-format
+msgid " · Scroll: %s, %s"
+msgstr " · Desplazar: %s, %s"
+
+#: src/ui/components.c:3261
+#, c-format
+msgid " · Stop: %s"
+msgstr " · Detener: %s"
+
+#: src/ui/components.c:3270
+#, c-format
+msgid " · Change View: %s or %s, %s, %s, %s, %s or click the footer"
+msgstr " · Cambiar vista: %s o %s, %s, %s, %s, %s o clic en el parte inferior"
+
+#: src/ui/components.c:3284
+#, c-format
+msgid " · Quit: %s"
+msgstr " · Salir: %s"
+
+#: src/ui/components.c:3292
+msgid " Advanced"
+msgstr " Avanzado"
+
+#: src/ui/components.c:3299
+#, c-format
+msgid " · Toggle Lyrics Page: %s"
+msgstr " · Mostrar la letra de la canción: %s"
+
+#: src/ui/components.c:3301
+#, c-format
+msgid " · Seek: %s and %s"
+msgstr " · Buscar: %s y %s"
+
+#: src/ui/components.c:3304
+#, c-format
+msgid " · Update Library: %s"
+msgstr " · Actualizar biblioteca: %s"
+
+#: src/ui/components.c:3305
+#, c-format
+msgid " · Sort Library: %s"
+msgstr " · Ordenar biblioteca: %s"
+
+#: src/ui/components.c:3306
+#, c-format
+msgid " · Move songs: %s/%s"
+msgstr " · Mover canciones: %s/%s"
+
+#: src/ui/components.c:3309
+#, c-format
+msgid " · Delete from Playlist: %s"
+msgstr " · Eliminar de la lista de reproducción: %s"
+
+#: src/ui/components.c:3310
+#, c-format
+msgid " · Cycle Color Mode: %s"
+msgstr " · Modo de color (pulsar repetidamente para ver las opciones): %s"
+
+#: src/ui/components.c:3312
+#, c-format
+msgid " · Cycle Themes: %s"
+msgstr " · Temas de color (pulsar repetidamente para ver las opciones): %s"
+
+#: src/ui/components.c:3313
+#, c-format
+msgid " · Cycle Visualization: %s (requires plugin)"
+msgstr ""
+" · Visualización (pulsar repetidamente para ver las opciones) : %s (requiere "
+"un complemento)"
+
+#: src/ui/components.c:3315
+#, c-format
+msgid " · Cycle Visualizer Mode: %s"
+msgstr ""
+" · Modo del visualizador (pulsar repetidamente para ver las opciones): %s"
+
+#: src/ui/components.c:3317
+#, c-format
+msgid " · Toggle ASCII Cover: %s (disables visualizations)"
+msgstr " · Cambiar a portada en ASCII: %s (desactiva la visualización)"
+
+#: src/ui/components.c:3319
+#, c-format
+msgid " · Toggle Notifications: %s"
+msgstr " · Activar/Desactivar notificaciones: %s"
+
+#: src/ui/components.c:3321
+#, c-format
+msgid " · Toggle Crossfade (experimental) On: %s"
+msgstr " · Activar el fundido cruzado (experimental) On: %s"
+
+#: src/ui/components.c:3324
+#, c-format
+msgid " · Crossfade (experimental): quick %s medium %s slow %s"
+msgstr " · Fundido (experimental): rápido %s mediano %s lento %s"
+
+#: src/ui/components.c:3329
+#, c-format
+msgid " · Export Playlist: %s"
+msgstr " · Exportar lista de reproducción: %s"
+
+#: src/ui/components.c:3331
+#, c-format
+msgid " · Add Song To 'kew favorites.m3u': %s (run with 'kew .')"
+msgstr " · Añadir canción a 'kew favorites.m3u': %s (ejecutar con 'kew .')"
+
+#: src/ui/components.c:3344 src/ui/components.c:3345
+msgid " Homepage: "
+msgstr " Página web: "
+
+#: src/ui/components.c:3463
+#, c-format
+msgid "Search:"
+msgstr "Buscar:"
+
+#: src/ui/components.c:3473
+#, c-format
+msgid "%s: %s"
+msgstr ""
+
+#: src/ui/components.c:3474
+msgid "results"
+msgstr ""
+
+#: src/ui/components.c:3474
+msgid "edit search"
+msgstr ""
 
 #: src/kew.c:215
 #, c-format
