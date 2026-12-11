@@ -8,6 +8,8 @@
 
 - kew \<search term\> command now takes you to search view if there are multiple hits. By @ravachol and @petoem.
 
+- Fix kew.desktop shortcut so it only uses kew play if there are files selected. By @ArrBrants and @petoem, suggested by Xeniume.
+
 #### Bug fixes
 
 - Fix many minor issues in the sys module (mpris, notifications, etc). By @ravachol.
