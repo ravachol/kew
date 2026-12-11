@@ -2,7 +2,7 @@
 Name=kew
 GenericName=Music Player
 Comment=Music for the Shell
-Exec=kew play %F
+Exec=sh -c 'if [ $# -eq 0 ]; then kew; else kew play "$@"; fi' -- %F
 Icon=kew
 Terminal=true
 Type=Application
