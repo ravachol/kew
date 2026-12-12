@@ -369,7 +369,7 @@ Glyph for the current position when on an odd index. Default:
 Commented-out presets are provided in the generated file as examples,
 including a "pill muncher" style (using
 .B \(bu
-.RB ( ᗧ )
+.RB ( 釛?)
 glyphs) and a dotted style using
 .B \(sq
 characters; uncomment and adapt a full set of six values to switch
@@ -405,6 +405,23 @@ a percent sign to use a percentage of the current track's duration instead:
 .B bind = a, seekBack, 5%
 .PP
 Steps are rounded down to whole seconds, with a minimum of 1 second.
+.PP
+Named keys are matched case-insensitively. The arrow keys can be written as
+.BR "Up Arrow" ,
+.B Up
+or
+.BR ArrowUp
+(and likewise for Down, Left and Right). Action names are the ones used in
+the generated configuration, for example
+.BR scrollUp ,
+.B prevSong
+or
+.BR quit ;
+friendly aliases such as
+.B previousTrack
+and
+.B nextTrack
+are also accepted. Bindings with an unknown key or action are ignored.
 .PP
 Note:
 .B Ctrl+h
