@@ -138,6 +138,57 @@ int read_input_sequence(char *seq, size_t seq_size);
 int is_input_available(void);
 
 /**
+ * @brief Keys reported by `prompt_read_key()` in addition to printable characters.
+ *
+ * Printable characters are reported as `PK_CHAR` together with their UTF-8 bytes,
+ * everything else is reported as one of these values.
+ */
+enum PromptKey {
+        PK_CHAR = 0,   /**< A printable (UTF-8) character, stored in the output buffer. */
+        PK_ENTER,      /**< Enter was pressed. */
+        PK_BACKSPACE,  /**< Delete the character before the cursor. */
+        PK_DELETE,     /**< Delete the character at the cursor. */
+        PK_LEFT,       /**< Move the cursor one character to the left. */
+        PK_RIGHT,      /**< Move the cursor one character to the right. */
+        PK_HOME,       /**< Move the cursor to the beginning of the line. */
+        PK_END,        /**< Move the cursor to the end of the line. */
+        PK_KILL_LINE,  /**< Delete everything before the cursor (Ctrl+U). */
+        PK_KILL_WORD,  /**< Delete the word before the cursor (Ctrl+W). */
+        PK_KILL_TAIL,  /**< Delete everything after the cursor (Ctrl+K). */
+        PK_ABORT,      /**< The user cancelled the input (Ctrl+C). */
+        PK_EOF,        /**< End of input (Ctrl+D or closed stdin). */
+        PK_NONE        /**< A key that has no meaning in a single line input, ignore it. */
+};
+
+/**
+ * @brief Puts the terminal into single line input mode.
+ *
+ * Disables line buffering, echo and signal generating characters so that every
+ * key press can be read individually. Must be paired with `prompt_end()`.
+ */
+void prompt_begin(void);
+
+/**
+ * @brief Restores the terminal state saved by `prompt_begin()`.
+ */
+void prompt_end(void);
+
+/**
+ * @brief Reads a single key press from the terminal.
+ *
+ * Expects the terminal to be in the mode set by `prompt_begin()`. Escape
+ * sequences for cursor movement and deletion are decoded, all other control
+ * characters and unknown escape sequences are reported as `PK_NONE` so they
+ * can never end up in the input buffer.
+ *
+ * @param utf8 Buffer that receives the character when `PK_CHAR` is returned.
+ * @param utf8_size Size of @p utf8, needs to hold up to 4 bytes plus a null terminator.
+ *
+ * @return One of the `enum PromptKey` values.
+ */
+int prompt_read_key(char *utf8, size_t utf8_size);
+
+/**
  * @brief Sets the terminal text color to the default color.
  *
  * This function resets the terminal's text color to the default color, typically black or white.
