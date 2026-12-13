@@ -31,6 +31,7 @@
 #include <ctype.h>
 #include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <time.h>
 
 // kew uses the Model-View-Update pattern.
@@ -132,6 +133,48 @@ int parse_volume_arg(const char *arg_str)
 
         // Convert to integer
         return atoi(buf);
+}
+
+/*
+ * Parses a seek binding argument: "10" is ten seconds, "5%" is five percent of
+ * the track, and "auto" uses one progress-bar step (returned as 0).
+ */
+static int parse_seek_seconds(const Model *model, const char *arg)
+{
+        if (!arg || !*arg)
+                return DEFAULT_SEEK_SECONDS;
+
+        if (strcmp(arg, "auto") == 0)
+                return 0;
+
+        char *end = NULL;
+        double value = strtod(arg, &end);
+
+        if (end == arg || !isfinite(value) || value <= 0.0)
+                return DEFAULT_SEEK_SECONDS;
+
+        while (isspace((unsigned char)*end))
+                end++;
+
+        if (*end == '%') {
+                if (model->songdata == NULL ||
+                    model->songdata->duration <= 0.0)
+                        return DEFAULT_SEEK_SECONDS;
+
+                if (value > 100.0)
+                        value = 100.0;
+
+                value = model->songdata->duration * value / 100.0;
+        } else if (*end != '\0') {
+                return DEFAULT_SEEK_SECONDS;
+        }
+
+        if (model->songdata != NULL && model->songdata->duration > 0.0 &&
+            value > model->songdata->duration)
+                value = model->songdata->duration;
+
+        int seconds = (int)value;
+        return seconds > 0 ? seconds : 1;
 }
 
 void switch_to_prev_view(Model *model)
@@ -706,10 +749,12 @@ UpdateResult update(Model *model, struct Msg *msg)
 
         case MSG_SEEKBACK:
                 result.cmd.type = CMD_SEEK_BACK;
+                result.cmd.value = parse_seek_seconds(model, msg->args);
                 break;
 
         case MSG_SEEKFORWARD:
                 result.cmd.type = CMD_SEEK_FORWARD;
+                result.cmd.value = parse_seek_seconds(model, msg->args);
                 break;
 
         case MSG_SEARCH:

@@ -40,7 +40,7 @@ int get_num_progress_bars(void)
         return model->state.ui.num_progress_bars;
 }
 
-static void seek_one_step(Model *model, bool is_forward)
+static void seek_one_step(Model *model, bool is_forward, int step_seconds)
 {
         if (!model->songdata_ok)
                 return;
@@ -57,13 +57,13 @@ static void seek_one_step(Model *model, bool is_forward)
         if (song_duration <= 0.0)
                 return;
 
-        double step_duration = 1.0 / get_num_progress_bars();
-        int seconds = (int)(song_duration * step_duration);
+        if (step_seconds <= 0) {
+                step_seconds = (int)(song_duration / get_num_progress_bars());
+        }
+        if (step_seconds == 0)
+                step_seconds = 1;
 
-        if (seconds == 0)
-                seconds = 1;
-
-        seek(is_forward ? seconds : -seconds);
+        seek(is_forward ? step_seconds : -step_seconds);
 
         set_dirty(DIRTY_FOOTER);
 
@@ -71,14 +71,14 @@ static void seek_one_step(Model *model, bool is_forward)
         model->state.ui.isRewinding = !is_forward;
 }
 
-void seek_forward(Model *model)
+void seek_forward(Model *model, int step_seconds)
 {
-        seek_one_step(model, true);
+        seek_one_step(model, true, step_seconds);
 }
 
-void seek_back(Model *model)
+void seek_back(Model *model, int step_seconds)
 {
-        seek_one_step(model, false);
+        seek_one_step(model, false, step_seconds);
 }
 
 void cycle_color_mode(void)
