@@ -32,14 +32,6 @@
 #include <stdlib.h>
 #include <sys/stat.h>
 
-int get_num_progress_bars(void)
-{
-        Model *model = get_model();
-        if (model->state.ui.num_progress_bars <= 0)
-                return DEFAULT_NUM_PROGRESS_BARS;
-        return model->state.ui.num_progress_bars;
-}
-
 static void seek_one_step(Model *model, bool is_forward, int step_seconds)
 {
         if (!model->songdata_ok)
@@ -57,10 +49,7 @@ static void seek_one_step(Model *model, bool is_forward, int step_seconds)
         if (song_duration <= 0.0)
                 return;
 
-        if (step_seconds <= 0) {
-                step_seconds = (int)(song_duration / get_num_progress_bars());
-        }
-        if (step_seconds == 0)
+        if (step_seconds <= 0)
                 step_seconds = 1;
 
         seek(is_forward ? step_seconds : -step_seconds);

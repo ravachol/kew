@@ -13,9 +13,8 @@
 /**
  * @brief Seeks forward in the current song.
  *
- * Moves the playback position forward by step_seconds. If step_seconds is 0
- * or negative, seeks by one progress bar step instead. Also sets the
- * fast-forwarding state.
+ * Moves the playback position forward by step_seconds (at least 1 second).
+ * Also sets the fast-forwarding state.
  *
  * @param model
  * @param step_seconds Number of seconds to seek forward.
@@ -25,9 +24,8 @@ void seek_forward(Model *model, int step_seconds);
 /**
  * @brief Seeks backward in the current song.
  *
- * Moves the playback position backward by step_seconds. If step_seconds is 0
- * or negative, seeks by one progress bar step instead. Also sets the rewinding
- * state.
+ * Moves the playback position backward by step_seconds (at least 1 second).
+ * Also sets the rewinding state.
  *
  * @param model
  * @param step_seconds Number of seconds to seek backward.

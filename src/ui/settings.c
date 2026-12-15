@@ -2595,8 +2595,7 @@ void set_config(AppSettings *settings, UISettings *ui)
                 "# Seek steps default to %d seconds. Add a third value to a seek binding to override it:\n",
                 DEFAULT_SEEK_SECONDS);
         fprintf(file,
-                "# a number is seconds, auto uses one progress-bar step, and a trailing %% means\n");
-        fprintf(file, "# a percentage of the current track:\n\n");
+                "# a number is seconds; a trailing %% is a percentage of the track:\n\n");
 
         for (size_t i = 0; i < keybinding_count; i++) {
                 fprintf(file, "bind = ");

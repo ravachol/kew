@@ -135,17 +135,10 @@ int parse_volume_arg(const char *arg_str)
         return atoi(buf);
 }
 
-/*
- * Parses a seek binding argument: "10" is ten seconds, "5%" is five percent of
- * the track, and "auto" uses one progress-bar step (returned as 0).
- */
 static int parse_seek_seconds(const Model *model, const char *arg)
 {
         if (!arg || !*arg)
                 return DEFAULT_SEEK_SECONDS;
-
-        if (strcmp(arg, "auto") == 0)
-                return 0;
 
         char *end = NULL;
         double value = strtod(arg, &end);
@@ -155,23 +148,30 @@ static int parse_seek_seconds(const Model *model, const char *arg)
 
         while (isspace((unsigned char)*end))
                 end++;
+        
+        SongData *songdata = model ? model->songdata : NULL;
+        double duration = songdata ? songdata->duration : 0.0;
+
+        if (duration <= 0.0)
+                return DEFAULT_SEEK_SECONDS;
 
         if (*end == '%') {
-                if (model->songdata == NULL ||
-                    model->songdata->duration <= 0.0)
+                end++;
+                while (isspace((unsigned char)*end))
+                        end++;
+
+                if (*end != '\0')
                         return DEFAULT_SEEK_SECONDS;
 
                 if (value > 100.0)
                         value = 100.0;
-
-                value = model->songdata->duration * value / 100.0;
+                value = duration * value / 100.0;
         } else if (*end != '\0') {
                 return DEFAULT_SEEK_SECONDS;
         }
 
-        if (model->songdata != NULL && model->songdata->duration > 0.0 &&
-            value > model->songdata->duration)
-                value = model->songdata->duration;
+        if (value > duration)
+                value = duration;
 
         int seconds = (int)value;
         return seconds > 0 ? seconds : 1;
