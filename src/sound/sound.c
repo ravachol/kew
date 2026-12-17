@@ -1764,6 +1764,12 @@ sound_result_t sound_load_song(const char *file_path, int is_first_decoder, int 
         loader_data->loadingFirstDecoder = is_first_decoder;
         loader_data->replaceNextSong = replace_next_song;
 
+        // Preloaded track before the audio thread can flip the active slot.
+        if (replace_next_song && ps->skipping && ps->skipOutOfOrder) {
+                songdata_reader_thread(ps);
+                return SOUND_OK;
+        }
+
         pthread_t loading_thread;
         pthread_create(&loading_thread, NULL, songdata_reader_thread, ps);
 
