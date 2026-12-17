@@ -8,6 +8,8 @@
 
 - kew \<search term\> command now takes you to search view if there are multiple hits. By @ravachol and @petoem.
 
+- Add support for fixed-distance seeking alongside the existing progress-bar-based seeking. By @kann4n.
+
 #### Bug fixes
 
 - Fix SMTC support on Windows #276. By @ravachol.
