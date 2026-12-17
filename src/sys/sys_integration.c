@@ -69,6 +69,8 @@ void process_d_bus_events(void)
 {
 #ifdef USE_MACOS_MEDIA
         macos_process_events();
+#elif defined(USE_SMTC)
+        smtc_process_events();
 #endif
 
         GMainContext *ctx = get_g_main_context();

@@ -160,12 +160,10 @@ bool is_valid_gain(double gain)
         return gain > -50.0 && gain < 50.0 && !isnan(gain) && isfinite(gain) && gain != 0;
 }
 
-static bool compute_replay_gain(double *out_gain_db)
+static bool compute_replay_gain(SongData *song, double *out_gain_db)
 {
         bool result = false;
         double gain_db = 0.0f;
-
-        SongData *song = sound_get_current_song_data();
 
         if (song != NULL && song->magic == SONG_MAGIC && song->metadata != NULL) {
                 double track_gain = song->metadata->replaygainTrack;
@@ -211,6 +209,7 @@ void reset_ring_buffer(sound_system_t *sound)
         stop_playback();
 
         ma_pcm_rb_reset(&pcm_rb);
+        sound->total_frames = atomic_load(&sound->track_frames_sent);
 
         if (resume)
                 sound_system_play(sound);
@@ -221,12 +220,10 @@ void set_switch_decoder(bool value)
         atomic_store(&sound_s->request_switch_decoder, value);
 }
 
-void set_replay_gain(sound_system_t *sound)
+static float song_gain(SongData *song)
 {
-        sound->gain_linear = 1.0f;
-
         double gain_db = 0.0;
-        if (compute_replay_gain(&gain_db)) {
+        if (compute_replay_gain(song, &gain_db)) {
                 float g = (float)db_to_linear(gain_db);
 
                 if (g < 0.0001f)
@@ -234,8 +231,9 @@ void set_replay_gain(sound_system_t *sound)
                 if (g > 10.0f)
                         g = 10.0f;
 
-                sound->gain_linear = g;
+                return g;
         }
+        return 1.0f;
 }
 
 void switch_metadata(sound_system_t *sound)
@@ -270,8 +268,6 @@ void switch_metadata(sound_system_t *sound)
 
 void switch_current_decoder(sound_system_t *sound)
 {
-        atomic_store(&sound->buffer_ready, 0);
-
         PlaybackState *ps = get_playback_state();
 
         while (pthread_mutex_trylock(&ps->switch_mutex) != 0) {
@@ -299,7 +295,7 @@ void switch_current_decoder(sound_system_t *sound)
 
         switch_decoder_index();
 
-        set_replay_gain(sound);
+        sound->gain_linear = song_gain(sound_get_current_song_data());
         set_EOF_reached(true);
 
         long long fade_boundary = atomic_load_explicit(&sound->fade_boundary, memory_order_acquire);
@@ -742,6 +738,7 @@ void *decode_loop(void *arg)
                 return NULL;
         }
 
+        ma_uint64 read_ahead = 0;
         bool unpaused = false;
         lastCursor = 0;
         set_decode_thread_priority(pthread_self());
@@ -771,6 +768,10 @@ void *decode_loop(void *arg)
                         if (!pb_is_paused()) {
 
                                 switch_current_decoder(sound);
+                                if (read_ahead > 0) {
+                                        sound->current_frame = read_ahead;
+                                        read_ahead = 0;
+                                }
                                 continue;
                         }
                 }
@@ -845,6 +846,7 @@ void *decode_loop(void *arg)
                 }
 
                 if (perform_seek_if_requested(sound, decoder)) {
+                        read_ahead = 0;
                         continue;
                 }
 
@@ -924,6 +926,29 @@ void *decode_loop(void *arg)
                         }
                 }
 
+                // Miniaudio can fill from a chained track. 
+                // The cursor counts frames already decoded beyond the boundary.
+                ma_uint64 next_frames = 0;
+                if (next_decoder && ma_data_source_get_current(decoder) == next_decoder) {
+                        long long position = 0;
+                        if (ops->get_cursor(next_decoder, &position) == MA_SUCCESS &&
+                            position >= 0 && (ma_uint64)position <= read_ahead + frames_to_read) {
+                                read_ahead = (ma_uint64)position;
+                                next_frames = read_ahead < frames_to_read ? read_ahead : frames_to_read;
+                        }
+                }
+
+                // Apply gain before queuing, so gain is applied correctly on the chained track
+                ma_uint64 current_samples = (frames_to_read - next_frames) * sound->channels;
+                if (sound->gain_linear != 1.0f)
+                        apply_gain_f32(mixed_buf, current_samples, sound->gain_linear);
+                if (next_frames > 0) {
+                        SongData *next = atomic_load(&sound->using_song_slot_A) ? sound->songdataB : sound->songdataA;
+                        float gain = song_gain(next);
+                        if (gain != 1.0f)
+                                apply_gain_f32(mixed_buf + current_samples, next_frames * sound->channels, gain);
+                }
+
                 long long cursor = 0;
                 ops->get_cursor(decoder, &cursor);
 
@@ -943,45 +968,18 @@ void *decode_loop(void *arg)
                                 sound->fade_requested = false;
                                 sound->fade_seek_performed = false;
 
+                                read_ahead = 0;
                                 reset_ring_buffer(sound);
                                 continue;
 
                         } else { // end song, but play the remaining buffer
 
-                                ma_uint32 framesWritten = 0;
+                                if (frames_to_read > 0)
+                                        write_to_ring_buffer(sound, frames_to_read, mixed_buf);
 
-                                // Write the last frames before marking finished
-                                if (frames_to_read > 0) {
-                                        ma_uint32 framesRemaining = (ma_uint32)frames_to_read;
-                                        while (framesRemaining > 0) {
-
-                                                ma_uint32 framesToWrite = framesRemaining;
-                                                void *pWriteBuffer = NULL;
-                                                ma_result wr = ma_pcm_rb_acquire_write(&pcm_rb, &framesToWrite, &pWriteBuffer);
-
-                                                if (wr != MA_SUCCESS || framesToWrite == 0) {
-
-                                                        struct timespec ts = {0, 500000};
-                                                        nanosleep(&ts, NULL);
-                                                        continue;
-                                                }
-
-                                                memcpy(pWriteBuffer,
-                                                       mixed_buf + framesWritten * sound->channels,
-                                                       framesToWrite * sound->channels * sizeof(float));
-
-                                                ma_pcm_rb_commit_write(&pcm_rb, framesToWrite);
-
-                                                framesWritten += framesToWrite;
-                                                framesRemaining -= framesToWrite;
-                                        }
-                                }
-
-                                atomic_thread_fence(memory_order_seq_cst);
-
-                                long long sent = atomic_load(&sound->track_frames_sent);
-                                sent = sent + (long long)ma_pcm_rb_available_read(&pcm_rb);
-                                atomic_store_explicit(&sound->track_end_frame, sent, memory_order_release);
+                                // Use the producer's frame count. Sampling the consumer
+                                // counter and ring occupancy separately races with reads.
+                                atomic_store_explicit(&sound->track_end_frame, sound->total_frames - read_ahead, memory_order_release);
                                 atomic_store_explicit(&sound->decode_finished, true, memory_order_release);
                                 atomic_store_explicit(&sound->fade_boundary, -1, memory_order_release);
                                 atomic_store_explicit(&sound->clock_reset_ms, 0, memory_order_relaxed);
@@ -1085,14 +1083,12 @@ void on_audio_frames(ma_device *device, void *pOutput, const void *input, ma_uin
                         break;
                 }
 
-                // Success, copy data
-                float gain = sound_s->gain_linear;
-
                 // Determine how many frames to copy this iteration
                 ma_uint32 framesToCopy = framesToRead;
 
                 // Load current played and boundary
                 uint64_t played = atomic_load_explicit(&sound_s->track_frames_sent, memory_order_relaxed);
+                bool finished = atomic_load_explicit(&sound_s->decode_finished, memory_order_acquire);
                 uint64_t boundary = atomic_load_explicit(&sound_s->track_end_frame, memory_order_relaxed);
 
                 atomic_load_explicit(&sound_s->fade_boundary, memory_order_acquire);
@@ -1110,14 +1106,15 @@ void on_audio_frames(ma_device *device, void *pOutput, const void *input, ma_uin
                         pthread_mutex_unlock(&sound_s->decoder_mutex);
                 }
 
-                if (!boundary_handled &&
-                    played + framesToCopy >= boundary &&
-                    atomic_load_explicit(&sound_s->decode_finished, memory_order_acquire)) {
+                if (!boundary_handled && finished && played + framesToCopy >= boundary) {
 
                         pthread_mutex_lock(&sound_s->decoder_mutex);
 
                         // Only copy up to the track boundary
-                        framesToCopy = (ma_uint32)(boundary - played);
+                        if (boundary > played)
+                                framesToCopy = (ma_uint32)(boundary - played);
+                        // The callback may run again before the decoder wakes.
+                        atomic_store(&sound_s->track_end_frame, INT64_MAX);
                         atomic_store_explicit(&sound_s->request_switch_metadata, true, memory_order_relaxed);
                         boundary_handled = true;
 
@@ -1128,12 +1125,6 @@ void on_audio_frames(ma_device *device, void *pOutput, const void *input, ma_uin
                 // Copy frames
                 size_t bytesToCopy = framesToCopy * frameSize;
                 MA_COPY_MEMORY(writePtr, pReadBuffer, bytesToCopy);
-
-                // Apply Replay Gain
-                if (gain != 1.0f) {
-                        ma_uint64 total = framesToCopy * sound_s->channels;
-                        apply_gain_f32((float *)writePtr, total, gain);
-                }
 
                 if (model->state.settings.verbose_mode && atomic_load(&sound_s->first_song_log))
                         k_log("on_audio_frames() committing read to ringbuffer");
@@ -1396,7 +1387,7 @@ int init_first_datasource(sound_system_t *sound)
 
         sound->audio_thread_priority_set = MA_FALSE;
 
-        set_replay_gain(sound);
+        sound->gain_linear = song_gain(sound_get_current_song_data());
 
         return MA_SUCCESS;
 }

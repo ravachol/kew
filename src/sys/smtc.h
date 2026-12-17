@@ -6,6 +6,7 @@ extern "C" {
         #endif
 
         void smtc_init(void);
+        void smtc_process_events(void);
         void smtc_shutdown(void);
 
         void smtc_set_playback_playing(void);
