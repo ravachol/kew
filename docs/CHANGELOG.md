@@ -10,6 +10,8 @@
 
 - Fix kew.desktop shortcut so it only uses kew play if there are files selected. By @ArrBrants and @petoem, suggested by Xeniume.
 
+- Fix race condition that messed with playlist/album order. By @ravachol. Reported by @imjrj.
+
 #### Bug fixes
 
 - Fix many minor issues in the sys module (mpris, notifications, etc). By @ravachol.
