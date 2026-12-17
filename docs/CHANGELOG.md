@@ -8,9 +8,11 @@
 
 - kew \<search term\> command now takes you to search view if there are multiple hits. By @ravachol and @petoem.
 
-- Fix kew.desktop shortcut so it only uses kew play if there are files selected. By @ArrBrants and @petoem, suggested by Xeniume.
-
 #### Bug fixes
+
+- Fix SMTC support on Windows #276. By @ravachol.
+
+- Fix kew.desktop shortcut so it only uses kew play if there are files selected. By @ArrBrants and @petoem, suggested by Xeniume.
 
 - Fix race condition that messed with playlist/album order. By @ravachol. Reported by @imjrj.
 
