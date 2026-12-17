@@ -291,11 +291,11 @@ void run_command(UpdateResult result)
                 break;
 
         case CMD_SEEK_BACK:
-                seek_back(model);
+                seek_back(model, result.cmd.value);
                 break;
 
         case CMD_SEEK_FORWARD:
-                seek_forward(model);
+                seek_forward(model, result.cmd.value);
                 break;
 
         case CMD_SEARCH:

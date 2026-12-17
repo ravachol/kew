@@ -396,6 +396,16 @@ such as:
 .br
 .B bind = Ctrl+f, switchSearchFocus
 .PP
+Seek actions accept an optional third field that sets the step. Without it,
+seek steps default to 5 seconds. A plain number is treated as seconds; append
+a percent sign to use a percentage of the current track's duration instead:
+.PP
+.B bind = d, seekForward, 10
+.br
+.B bind = a, seekBack, 5%
+.PP
+Steps are rounded down to whole seconds, with a minimum of 1 second.
+.PP
 Note:
 .B Ctrl+h
 ,

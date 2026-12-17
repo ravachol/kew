@@ -40,6 +40,7 @@
 #define KEW_LAYOUT_VERSION 15
 
 #define DEFAULT_NUM_PROGRESS_BARS 35
+#define DEFAULT_SEEK_SECONDS 5
 
 typedef struct {
 

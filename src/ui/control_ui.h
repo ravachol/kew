@@ -11,28 +11,26 @@
 #include <stdbool.h>
 
 /**
- * @brief Seeks forward in the current song by one step.
+ * @brief Seeks forward in the current song.
  *
- * This function moves the playback position forward by a fixed percentage
- * of the song's total duration. The amount of the seek is determined by the
- * number of progress bars in the UI. It also sets the state of fast-forwarding.
+ * Moves the playback position forward by step_seconds (at least 1 second).
+ * Also sets the fast-forwarding state.
  *
  * @param model
- *
+ * @param step_seconds Number of seconds to seek forward.
  */
-void seek_forward(Model *model);
+void seek_forward(Model *model, int step_seconds);
 
 /**
- * @brief Seeks backward in the current song by one step.
+ * @brief Seeks backward in the current song.
  *
- * This function moves the playback position backward by a fixed percentage
- * of the song's total duration. The amount of the seek is determined by the
- * number of progress bars in the UI. It also sets the state of rewinding.
+ * Moves the playback position backward by step_seconds (at least 1 second).
+ * Also sets the rewinding state.
  *
  * @param model
- *
+ * @param step_seconds Number of seconds to seek backward.
  */
-void seek_back(Model *model);
+void seek_back(Model *model, int step_seconds);
 
 /**
  * @brief Cycles through different color modes for the UI.

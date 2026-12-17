@@ -32,81 +32,42 @@
 #include <stdlib.h>
 #include <sys/stat.h>
 
-int get_num_progress_bars(void)
-{
-        Model *model = get_model();
-        if (model->state.ui.num_progress_bars <= 0)
-                return DEFAULT_NUM_PROGRESS_BARS;
-        return model->state.ui.num_progress_bars;
-}
-
-void seek_forward(Model *model)
+static void seek_one_step(Model *model, bool is_forward, int step_seconds)
 {
         if (!model->songdata_ok)
                 return;
 
-        AppState *state = &model->state;
         Node *current = get_current_song();
         if (current == NULL)
                 return;
 
         SongData *songdata = model->songdata;
-
-        if (!songdata)
+        if (songdata == NULL)
                 return;
 
-        double duration = songdata->duration;
-
-        if (duration <= 0.0)
+        double song_duration = songdata->duration;
+        if (song_duration <= 0.0)
                 return;
 
-        double step_percent = 100.0 / get_num_progress_bars();
+        if (step_seconds <= 0)
+                step_seconds = 1;
 
-        int seconds = (int)(duration * (step_percent / 100.0));
-
-        if (seconds == 0)
-                seconds = 1;
-
-        seek(seconds);
+        seek(is_forward ? step_seconds : -step_seconds);
 
         set_dirty(DIRTY_FOOTER);
 
-        state->ui.isFastForwarding = true;
+        model->state.ui.isFastForwarding = is_forward;
+        model->state.ui.isRewinding = !is_forward;
 }
 
-void seek_back(Model *model)
+void seek_forward(Model *model, int step_seconds)
 {
-        if (!model->songdata_ok)
-                return;
+        seek_one_step(model, true, step_seconds);
+}
 
-        AppState *state = &model->state;
-        Node *current = get_current_song();
-
-        if (current == NULL)
-                return;
-
-        SongData *songdata = model->songdata;
-
-        if (!songdata)
-                return;
-
-        double duration = songdata->duration;
-
-        if (duration <= 0.0)
-                return;
-
-        double step_percent = 100.0 / get_num_progress_bars();
-
-        int seconds = (int)(duration * (step_percent / 100.0));
-
-        if (seconds == 0)
-                seconds = 1;
-
-        seek(-seconds);
-
-        set_dirty(DIRTY_FOOTER);
-
-        state->ui.isRewinding = true;
+void seek_back(Model *model, int step_seconds)
+{
+        seek_one_step(model, false, step_seconds);
 }
 
 void cycle_color_mode(void)
