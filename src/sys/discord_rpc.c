@@ -217,6 +217,7 @@ static void send_activity(const char *payload, gboolean force)
         last_send_us = now;
 }
 
+#if defined(__linux__) || defined(__FreeBSD__) || defined(__APPLE__)
 // Same lookup order the official discord-rpc library uses.
 static const char *discord_ipc_dir(void)
 {
@@ -229,6 +230,7 @@ static const char *discord_ipc_dir(void)
         }
         return "/tmp";
 }
+#endif
 
 static gboolean try_connect_socket_now(void)
 {
