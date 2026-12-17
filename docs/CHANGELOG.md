@@ -12,7 +12,7 @@
 
 #### Bug fixes
 
-- Fix SMTC support on Windows #276. By @ravachol.
+- Fix SMTC support on Windows. By @ravachol.
 
 - Fix kew.desktop shortcut so it only uses kew play if there are files selected. By @ArrBrants and @petoem, suggested by Xeniume.
 
