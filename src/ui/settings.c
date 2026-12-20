@@ -298,14 +298,34 @@ const char *get_modifier_string(uint8_t mods)
         return buf;
 }
 
+static int k_stricmp(const char *a, const char *b);
+
 static uint16_t key_name_to_code(const char *name)
 {
         if (!name || !*name)
                 return 0;
 
+        // Friendly aliases for the arrow keys; names are matched case-insensitively.
+        if (k_stricmp(name, "Up") == 0 || k_stricmp(name, "ArrowUp") == 0)
+                return TB_KEY_ARROW_UP;
+        if (k_stricmp(name, "Down") == 0 || k_stricmp(name, "ArrowDown") == 0)
+                return TB_KEY_ARROW_DOWN;
+        if (k_stricmp(name, "Left") == 0 || k_stricmp(name, "ArrowLeft") == 0)
+                return TB_KEY_ARROW_LEFT;
+        if (k_stricmp(name, "Right") == 0 || k_stricmp(name, "ArrowRight") == 0)
+                return TB_KEY_ARROW_RIGHT;
+
         for (int i = 0; key_map[i].name != NULL; i++) {
                 if (strcmp(name, key_map[i].name) == 0)
                         return key_map[i].code;
+        }
+
+        // Case-insensitive fallback for named keys (not single characters).
+        if (strlen(name) > 1) {
+                for (int i = 0; key_map[i].name != NULL; i++) {
+                        if (k_stricmp(name, key_map[i].name) == 0)
+                                return key_map[i].code;
+                }
         }
 
         // Single printable char fallback
@@ -769,6 +789,13 @@ static const EventMap event_map[] = {
     {"crossfadequick", MSG_CROSSFADE_QUICK},
     {"crossfademedium", MSG_CROSSFADE_MEDIUM},
     {"crossfadeslow", MSG_CROSSFADE_SLOW},
+    // Friendly aliases; canonical names above stay the ones written to kewrc.
+    {"previousTrack", MSG_PREV},
+    {"nextTrack", MSG_NEXT},
+    {"playPause", MSG_PLAY_PAUSE},
+    {"volumeUp", MSG_VOLUME_UP},
+    {"volumeDown", MSG_VOLUME_DOWN},
+    {"toggleShuffle", MSG_SHUFFLE},
     {NULL, MSG_NONE} // Sentinel
 };
 
@@ -1121,7 +1148,17 @@ bool replace_key_binding(TBKeyBinding binding)
 
 void add_key_binding(TBKeyBinding binding)
 {
-        if (!replace_key_binding(binding))
+        if (binding.key == 0 && binding.ch == 0) {
+                k_log("Ignoring key binding with unknown key");
+                return;
+        }
+
+        if (binding.eventType == MSG_NONE) {
+                k_log("Ignoring key binding with unknown action");
+                return;
+        }
+
+        if (!replace_key_binding(binding) && keybinding_count < MAX_KEY_BINDINGS)
                 key_bindings[keybinding_count++] = binding;
 }
 
