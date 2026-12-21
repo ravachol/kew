@@ -12,8 +12,11 @@
 #include "common/common.h"
 #include "common/model.h"
 
+#include "data/directorytree.h"
 #include "discord_rpc.h"
 #include "mpris.h"
+#include <stddef.h>
+#include <stdint.h>
 
 #ifdef USE_MACOS_MEDIA
 #include "macos_nowplaying.h"
@@ -27,17 +30,21 @@
 
 #include "gio/gio.h"
 #include "math.h"
-#include <stdio.h>
+#include <errno.h>
 #include <limits.h>
 #include <signal.h>
-#include <errno.h>
+#include <stdio.h>
 #include <string.h>
 
 #ifdef _WIN32
-#include <windows.h>
 #include "smtc.h"
+#include <windows.h>
 #else
 #include <unistd.h>
+#endif
+
+#if defined(__APPLE__)
+#include <mach-o/dyld.h>
 #endif
 
 static GDBusConnection *connection = NULL;
@@ -430,6 +437,28 @@ void create_pid_file()
 #endif
 }
 
+void get_kew_executable_path(char *executable, size_t size)
+{
+#if defined(__linux__)
+        const ssize_t rsize = readlink("/proc/self/exe", executable, size - 1);
+        if (rsize == -1) {
+                k_log("Error getting executable path of kew itself");
+                c_strcpy(executable, "kew", size); // fallback
+        } else {
+                executable[rsize] = '\0';
+        }
+#elif defined(__APPLE__)
+        int err = _NSGetExecutablePath(executable, &(uint32_t){size});
+        if (err != 0) {
+                k_log("Error getting executable path of kew itself: %d", err);
+                c_strcpy(executable, "kew", size);
+        }
+#else
+        // Fallback to use default executable name as path.
+        c_strcpy(executable, "kew", size);
+#endif
+}
+
 void restart_kew(char *argv[])
 {
 #ifdef _WIN32
@@ -478,8 +507,12 @@ void restart_kew(char *argv[])
                 delete_pid_file();
         }
 
+        char kew_path[KEW_PATH_MAX];
+        get_kew_executable_path(kew_path, KEW_PATH_MAX);
+        k_log("Restarting executable: %s", kew_path);
+
         // Replace current process with new kew instance
-        execv("/proc/self/exe", argv);
+        execvp(kew_path, argv);
 
         // Only reached if exec fails
         k_log("Failed to restart kew via execvp: %s\n",
@@ -513,7 +546,7 @@ void restart_if_already_running(char *argv[])
 
 #ifdef _WIN32
         (void)argv;
-#else 
+#else
         install_signal_handler(SIGUSR1, handle_exit_signal, SA_RESTART);
 
         pid_t pid = read_pid_file();
