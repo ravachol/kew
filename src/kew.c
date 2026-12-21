@@ -195,12 +195,18 @@ void player_tick(Model *model, RenderContext *ctx)
         }
 }
 
+// Only reset the mouse modes saved by save_terminal_mouse_mode().
+#define RESET_MOUSE_MODES "\033[?1000l\033[?1002l\033[?1003l\033[?1006l"
+
 void terminal_shutdown(void)
 {
         tty_shutdown();
         set_default_text_color();
         show_cursor();
         exit_alternate_screen_buffer();
+        // Clear tracking even on terminals that ignore DEC mode save/restore.
+        fputs(RESET_MOUSE_MODES, stdout);
+        fflush(stdout); // restore_terminal_mouse_mode() writes directly to the tty.
         restore_terminal_mouse_mode();
         restore_terminal_mode();
         restore_terminal_window_title();
@@ -865,19 +871,18 @@ void state_init(void)
  */
 void force_terminal_restore(int sig)
 {
-        ssize_t res;
-
-        // Show cursor
-        res = write(STDOUT_FILENO, "\033[?25h", 7);
+        // SIGINT can arrive before GLib takes over. Avoid buffered stdio here.
+        static const char reset[] =
+            "\033[0m\033[?25h\033[?1049l"
+            RESET_MOUSE_MODES
+            "\033[0m";
+        ssize_t res = write(STDOUT_FILENO, reset, sizeof(reset) - 1);
         (void)res;
 
-        // Leave alternate screen
-        res = write(STDOUT_FILENO, "\033[?1049l", 8);
-        (void)res;
-
-        // Disable mouse
-        res = write(STDOUT_FILENO, "\033[?1000l", 9);
-        (void)res;
+#ifndef _WIN32
+        if (sig != SIGTSTP)
+                restore_terminal_mode();
+#endif
 
         // Restore default handler for this signal
         signal(sig, SIG_DFL);
@@ -908,7 +913,7 @@ void handle_sigcont(int sig)
 
 #endif
 
-void register_singnal_handlers(void)
+void register_signal_handlers(void)
 {
         signal(SIGINT, force_terminal_restore);
         signal(SIGSEGV, force_terminal_restore);
@@ -997,9 +1002,9 @@ int main(int argc, char *argv[])
         settings_init(&model->settings);
         transfer_settings_to_ui();
         key_mappings_init(&model->settings);
+        register_signal_handlers();
         save_terminal_window_title();
         enter_alternate_screen_buffer();
-        register_singnal_handlers();
 
         if (model->settings.path[0] == '\0') {
                 set_music_path();

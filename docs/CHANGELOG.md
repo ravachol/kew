@@ -2,11 +2,17 @@
 
 ## kew 4.4.6
 
+#### Enhancements
+
+- keybindings: accept arrow aliases and reject unknown bindings. By @Arrbrants.
+
+#### Bug fixes
+
 - Fix kew could be started by Linux and run a hot loop, due to a problem with the desktop shortcut where it was advertised as a directory handler, which depending on the setup could lead to this. By @ravachol. Reported by @ochamekan.
 
 - Fix Failed to restart kew via execvp: No such file or directory on macos. By @petoem.
 
-- keybindings: accept arrow aliases and reject unknown bindings. By @Arrbrants.
+- Fix kew still doesn't clear the terminal state when exited with Ctrl-C. By @ravachol. Reported by @yurivict.
 
 ## kew 4.4.5
 
