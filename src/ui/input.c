@@ -1226,7 +1226,9 @@ static DWORD WINAPI win_input_thread(void *arg)
 void input_init(void)
 {
         Model *model = get_model();
-        tb_init();
+        // Without a terminal, watching stdin at EOF can spin the main loop.
+        if (tb_init() != TB_OK)
+                return;
 
 #ifndef _WIN32
         if (model->state.settings.mouseEnabled) {
