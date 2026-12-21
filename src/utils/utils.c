@@ -250,7 +250,7 @@ void extract_extension(const char *filename, size_t ext_size, char *ext)
                 }
 
                 // Ensure we don't overflow the destination buffer
-                if (j + char_size >= ext_size)
+                if (dot_pos + i + char_size > length || j + char_size >= ext_size)
                         break;
 
                 // Check if the character is valid UTF-8
@@ -299,35 +299,34 @@ void trim(char *str, size_t max_len)
                 return;
         }
 
-        char *start = str;
-        char *limit = str + max_len;
-
-        // Skip leading whitespace
-        while (start < limit && *start && isspace((unsigned char)*start)) {
+        size_t start = 0;
+        while (start < max_len && str[start] != '\0' &&
+               isspace((unsigned char)str[start])) {
                 start++;
         }
 
-        if (start == limit || *start == '\0') {
+        if (start == max_len || str[start] == '\0') {
                 str[0] = '\0';
                 return;
         }
 
-        // Find end
-        char *end = start;
-        while (end < limit && *end) {
+        size_t end = start;
+        while (end < max_len && str[end] != '\0') {
                 end++;
         }
-        end--; // last character
+        if (end == max_len) {
+                end = max_len - 1;
+        }
 
-        while (end >= start && isspace((unsigned char)*end)) {
+        while (end > start && isspace((unsigned char)str[end - 1])) {
                 end--;
         }
 
-        *(end + 1) = '\0';
-
-        if (start != str) {
-                memmove(str, start, (end - start) + 2);
+        size_t len = end - start;
+        if (start > 0 && len > 0) {
+                memmove(str, str + start, len);
         }
+        str[len] = '\0';
 }
 
 const char *get_home_path(void)
