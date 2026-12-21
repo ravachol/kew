@@ -1,5 +1,17 @@
 # CHANGELOG
 
+## kew 4.4.6
+
+- Fix kew could be started by Linux and run a hot loop, due to a problem with the desktop shortcut where it was advertised as a directory handler, which depending on the setup could lead to this. By @ravachol. Reported by @ochamekan.
+
+- Fix Failed to restart kew via execvp: No such file or directory on macos. By @petoem.
+
+- keybindings: accept arrow aliases and reject unknown bindings. By @Arrbrants.
+
+## kew 4.4.5
+
+- Fix windows build error in 4.4.4. 
+
 ## kew 4.4.4
 
 #### Enhancement
