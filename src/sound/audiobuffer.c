@@ -76,6 +76,9 @@ void visualizer_ringbuffer_push(const float *src, ma_uint32 frames, ma_uint32 ch
 
 void prepare_visualizer_audiobuffer(ma_uint32 sample_rate, ma_uint32 channels)
 {
+        if (sample_rate == 0 || channels == 0)
+                return;
+
         ma_uint32 write = atomic_load_explicit(&viz_rb_write, memory_order_acquire);
         ma_uint32 read  = atomic_load_explicit(&viz_rb_read, memory_order_relaxed);
         ma_uint32 available = (write - read + VIZ_RB_SIZE) % VIZ_RB_SIZE;
@@ -84,9 +87,15 @@ void prepare_visualizer_audiobuffer(ma_uint32 sample_rate, ma_uint32 channels)
         fft_size = closest_power_of_two(want_fft_samples);
         if (fft_size > MAX_BUFFER_SIZE)
                 fft_size = MAX_BUFFER_SIZE;
+        if (write_head >= fft_size)
+                write_head = 0;
 
         ma_uint32 samples_per_frame = (ma_uint32)(sample_rate * 0.034f) * channels;
-        hop_size = (ma_uint32)(sample_rate * 0.034f);
+        hop_size = (int)(sample_rate * 0.034f);
+        if (hop_size < 1)
+                hop_size = 1;
+        if (hop_size > fft_size)
+                hop_size = fft_size;
 
         if (available < samples_per_frame)
                 return;
@@ -105,25 +114,27 @@ void prepare_visualizer_audiobuffer(ma_uint32 sample_rate, ma_uint32 channels)
                 for (ma_uint32 ch = 0; ch < channels; ch++) {
                         sum += viz_rb[(read + ch) & VIZ_RB_MASK];
                 }
-                read += channels;
+                read = (read + channels) & VIZ_RB_MASK;
                 to_consume -= channels;
                 audio_buffer[write_head++] = sum / channels;
 
                 if (write_head >= fft_size) {
                         set_buffer_ready(true);
-                        memmove(audio_buffer, audio_buffer + hop_size,
-                                sizeof(float) * (fft_size - hop_size));
+                        if (hop_size < fft_size) {
+                                memmove(audio_buffer, audio_buffer + hop_size,
+                                        sizeof(float) * (size_t)(fft_size - hop_size));
+                        }
                         write_head -= hop_size;
                         break;
                 }
         }
 
-        atomic_store_explicit(&viz_rb_read, read, memory_order_relaxed);
+        atomic_store_explicit(&viz_rb_read, read & VIZ_RB_MASK, memory_order_relaxed);
 }
 
 void reset_audio_buffer(void)
 {
-        memset(audio_buffer, 0, sizeof(ma_int32) * MAX_BUFFER_SIZE);
+        memset(audio_buffer, 0, sizeof(audio_buffer));
         write_head = 0;
         set_buffer_ready(false);
 }
