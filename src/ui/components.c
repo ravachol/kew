@@ -789,7 +789,7 @@ static void build_song_title(const Model *model, const UISettings *ui,
         char pretty_title[METADATA_MAX_LENGTH] = {0};
         snprintf(pretty_title, METADATA_MAX_LENGTH, "%s",
                  song_data->metadata->title);
-        trim(pretty_title, strlen(pretty_title));
+        trim(pretty_title, sizeof(pretty_title));
 
         bool has_artist = song_data->metadata->artist[0] != '\0';
         bool want_artist = show_artist || ui->hideLogo;

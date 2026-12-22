@@ -14,6 +14,9 @@
 
 - Fix kew still doesn't clear the terminal state when exited with Ctrl-C. By @ravachol. Reported by @yurivict.
 
+- Fix trim buffer overflow and extract_extension UTF-8 bounds check. By @vefose.
+
+
 ## kew 4.4.5
 
 - Fix windows build error in 4.4.4. 

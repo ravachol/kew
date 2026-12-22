@@ -1267,7 +1267,7 @@ void construct_app_settings(AppSettings *settings, KeyValuePair *pairs, int coun
         for (int i = 0; i < count; i++) {
                 KeyValuePair *pair = &pairs[i];
 
-                trim(pair->key, strlen(pair->key));
+                trim(pair->key, strlen(pair->key) + 1);
                 char *lowercase_key = string_to_lower(pair->key);
 
                 if (strcmp(lowercase_key, "path") == 0) {
