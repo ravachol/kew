@@ -255,7 +255,7 @@ void extract_extension(const char *filename, size_t num_chars, char *ext);
  * from the provided string.
  *
  * @param str The string to trim.
- * @param max_len The maximum length of the string to trim.
+ * @param max_len Buffer size in bytes, including space for the null terminator.
  */
 void trim(char *str, size_t max_len);
 

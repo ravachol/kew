@@ -46,7 +46,12 @@ jobs:
           ./kew path "$PWD/tests/empty"
 
           # Test running a song with empty library
-          output=$(./kew song 2>&1)
+          output=$(./kew song 2>&1) || {
+            status=$?
+            echo "$output" >&2
+            echo "❌ kew song exited with status $status" >&2
+            exit "$status"
+          }
           echo "$output"
           if [[ ! "$output" =~ "No Music found" ]]; then
             echo "❌ 'No Music found' test failed"
