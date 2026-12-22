@@ -1,0 +1,65 @@
+# ============================================
+# DRACULA (Vampire Purple)
+# ============================================
+# Palette from https://draculatheme.com/contribute
+# Best with a dark terminal profile using the
+# Dracula background #282a36
+
+[theme]
+name=Dracula
+author=furansa
+
+# Core colors (Dracula palette)
+accent=#bd93f9     # Purple
+text=#f8f8f2       # Foreground
+textDim=#6272a4    # Comment
+textMuted=#44475a  # Selection
+
+# General Colors
+logo=#bd93f9       # Purple
+header=#bd93f9     # Purple
+footer=#6272a4     # Comment
+help=#6272a4       # Comment
+link=#8be9fd       # Cyan
+nowplaying=#ff79c6 # Pink
+playbackstatus=#282a36 # Background
+
+# Playlist View
+playlist.rownum=#6272a4  # Comment
+playlist.title=#f8f8f2   # Foreground
+playlist.playing=#ff79c6 # Pink
+
+# Track View
+trackview.title=#f8f8f2      # Foreground
+trackview.artist=#8be9fd     # Cyan
+trackview.album=#bd93f9      # Purple
+trackview.year=#ffb86c       # Orange (numbers)
+trackview.time=#ffb86c       # Orange (numbers)
+trackview.visualizer=#ff79c6 # Pink
+trackview.lyrics=#f8f8f2     # Foreground
+
+# Library View
+library.artist=#8be9fd     # Cyan
+library.album=#bd93f9      # Purple
+library.track=#f8f8f2      # Foreground
+library.enqueued=#50fa7b   # Green
+library.playing=#ff79c6    # Pink
+
+# Search
+search.label=#8be9fd       # Cyan
+search.query=#f8f8f2       # Foreground
+search.result=#f8f8f2      # Foreground
+search.enqueued=#50fa7b    # Green
+search.playing=#ff79c6     # Pink
+
+# Progress
+progress.filled=#bd93f9    # Purple
+progress.empty=#44475a     # Selection
+progress.elapsed=#f8f8f2   # Foreground
+progress.duration=#6272a4  # Comment
+
+# Status
+status.info=-1             # Default foreground
+status.warning=#ffb86c     # Orange
+status.error=#ff5555       # Red
+status.success=#50fa7b     # Green
