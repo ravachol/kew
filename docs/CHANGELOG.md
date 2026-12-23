@@ -10,6 +10,8 @@
 
 - Fix visualizer audiobuffer bounds on sample rate changes and ring wrap. Several issues fixed. By @vefose.
 
+- Improved search. Fix ordered token matching and hierarchy fallback in search_match. By @vefose.
+
 ## kew 4.4.6
 
 #### Enhancements
