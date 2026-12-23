@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## kew 4.4.7
+
+#### Bug fixes
+
+- Fix visualizer audiobuffer bounds on sample rate changes and ring wrap. Several issues fixed. By @vefose.
+
 ## kew 4.4.6
 
 #### Enhancements
