@@ -2,6 +2,10 @@
 
 ## kew 4.4.7
 
+### Enhancements
+
+- Added Dracula theme. By @furansa.
+
 #### Bug fixes
 
 - Fix visualizer audiobuffer bounds on sample rate changes and ring wrap. Several issues fixed. By @vefose.
