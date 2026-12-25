@@ -93,36 +93,63 @@ static int ordered_token_score(const char *normalized_query,
 
         char **query_tokens = g_strsplit(normalized_query, " ", -1);
         char **candidate_tokens = g_strsplit(normalized_candidate, " ", -1);
+        int query_count = (int)g_strv_length(query_tokens);
         int candidate_count = (int)g_strv_length(candidate_tokens);
-        int next_candidate = 0;
-        int score = 0;
 
-        for (int qi = 0; query_tokens[qi] != NULL; qi++) {
-                int best_index = -1;
-                int best_cost = G_MAXINT;
+        if (query_count == 0 || query_count > candidate_count) {
+                g_strfreev(query_tokens);
+                g_strfreev(candidate_tokens);
+                return SEARCH_NO_MATCH;
+        }
 
-                for (int ci = next_candidate; ci < candidate_count; ci++) {
+        int *prev = g_new(int, (gsize)candidate_count);
+        int *curr = g_new(int, (gsize)candidate_count);
+
+        for (int ci = 0; ci < candidate_count; ci++) {
+                int match_penalty = token_match_penalty(query_tokens[0],
+                                                        candidate_tokens[ci]);
+                if (match_penalty == SEARCH_NO_MATCH) {
+                        prev[ci] = SEARCH_NO_MATCH;
+                } else {
+                        prev[ci] = ci * 3 + match_penalty;
+                }
+        }
+
+        for (int qi = 1; qi < query_count; qi++) {
+                for (int ci = 0; ci < candidate_count; ci++) {
+                        curr[ci] = SEARCH_NO_MATCH;
                         int match_penalty = token_match_penalty(query_tokens[qi],
                                                                 candidate_tokens[ci]);
                         if (match_penalty == SEARCH_NO_MATCH)
                                 continue;
 
-                        int cost = (ci - next_candidate) * 3 + match_penalty;
-                        if (cost < best_cost) {
-                                best_cost = cost;
-                                best_index = ci;
+                        int best = G_MAXINT;
+                        for (int pi = qi - 1; pi < ci; pi++) {
+                                if (prev[pi] == SEARCH_NO_MATCH)
+                                        continue;
+                                int cost = prev[pi] + (ci - (pi + 1)) * 3 + match_penalty;
+                                if (cost < best)
+                                        best = cost;
                         }
+                        if (best != G_MAXINT)
+                                curr[ci] = best;
                 }
 
-                if (best_index < 0) {
-                        score = SEARCH_NO_MATCH;
-                        break;
-                }
-
-                score += best_cost;
-                next_candidate = best_index + 1;
+                int *tmp = prev;
+                prev = curr;
+                curr = tmp;
         }
 
+        int score = G_MAXINT;
+        for (int ci = query_count - 1; ci < candidate_count; ci++) {
+                if (prev[ci] != SEARCH_NO_MATCH && prev[ci] < score)
+                        score = prev[ci];
+        }
+        if (score == G_MAXINT)
+                score = SEARCH_NO_MATCH;
+
+        g_free(prev);
+        g_free(curr);
         g_strfreev(query_tokens);
         g_strfreev(candidate_tokens);
         return score;
@@ -166,14 +193,16 @@ int search_match_entry(const char *query, const FileSystemEntry *entry,
         char *normalized_name = normalize_search_text(entry->name,
                                                       !entry->is_directory);
 
-        if (normalized_query[0] == '\0' || normalized_name[0] == '\0') {
+        if (normalized_query[0] == '\0' ||
+            (normalized_name[0] == '\0' && !search_hierarchy)) {
                 g_free(normalized_query);
                 g_free(normalized_name);
                 return SEARCH_NO_MATCH;
         }
 
         int score = SEARCH_NO_MATCH;
-        if (strcmp(normalized_query, normalized_name) == 0) {
+        if (normalized_name[0] != '\0' &&
+            strcmp(normalized_query, normalized_name) == 0) {
                 score = entry->is_directory ? SCORE_EXACT_DIRECTORY
                                             : SCORE_EXACT_SONG;
         } else {
