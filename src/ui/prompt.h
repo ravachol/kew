@@ -20,6 +20,8 @@
  * The line is drawn starting at the column @p start_col, the prompt itself is
  * expected to have been printed already. When the input is not a terminal the
  * line is read without editing, so that piping a path into kew keeps working.
+ * On Windows the line is always read without editing, because termbox input is
+ * only available once the UI, and with it kew's input loop, has started.
  *
  * @param buf Buffer that receives the line, always null terminated.
  * @param buf_size Size of @p buf.

@@ -2,27 +2,28 @@
  * @file prompt.c
  * @brief Single line text input used by the first run prompts.
  *
- * The keys are read through termbox2, which knows the escape sequences of the
- * different terminals, so that only the editing itself is implemented here.
+ * On POSIX the keys are read through termbox2, which knows the escape
+ * sequences of the different terminals, so that only the editing itself is
+ * implemented here. On Windows termbox only receives input once kew's own
+ * console input loop is running, which starts after the prompts, so there the
+ * line is read as plain stdio input like before.
  */
 
 #include "prompt.h"
 
-#include "ui/termbox2_input.h"
 #include "utils/term.h"
 
-#include <glib.h>
-#include <stdbool.h>
 #include <stdio.h>
 #include <string.h>
 
-#ifdef _WIN32
-#include <io.h>
-#include <windows.h>
-#else
+#ifndef _WIN32
+
+#include "ui/termbox2_input.h"
+
+#include <glib.h>
+#include <stdbool.h>
 #include <termios.h>
 #include <unistd.h>
-#endif
 
 /** Minimum number of columns the line uses, even on very narrow terminals. */
 #define MIN_LINE_WIDTH 8
@@ -47,12 +48,7 @@ enum PromptKey {
         PROMPT_KEY_NONE        /**< A key without a meaning here, ignore it. */
 };
 
-#ifdef _WIN32
-static DWORD prompt_orig_mode;
-#else
 static struct termios prompt_orig_tios;
-#endif
-
 static bool prompt_mode_saved = false;
 static bool prompt_termbox_initialized = false;
 
@@ -61,18 +57,6 @@ static bool prompt_termbox_initialized = false;
  */
 static void prompt_raw_mode_on(void)
 {
-#ifdef _WIN32
-        HANDLE input = GetStdHandle(STD_INPUT_HANDLE);
-
-        if (input == INVALID_HANDLE_VALUE ||
-            !GetConsoleMode(input, &prompt_orig_mode))
-                return;
-
-        DWORD mode = prompt_orig_mode;
-        mode &= ~(ENABLE_LINE_INPUT | ENABLE_ECHO_INPUT | ENABLE_PROCESSED_INPUT);
-
-        prompt_mode_saved = SetConsoleMode(input, mode) != 0;
-#else
         if (tcgetattr(STDIN_FILENO, &prompt_orig_tios) != 0)
                 return;
 
@@ -83,7 +67,6 @@ static void prompt_raw_mode_on(void)
         raw.c_cc[VTIME] = 0;
 
         prompt_mode_saved = tcsetattr(STDIN_FILENO, TCSANOW, &raw) == 0;
-#endif
 }
 
 /**
@@ -94,34 +77,14 @@ static void prompt_raw_mode_off(void)
         if (!prompt_mode_saved)
                 return;
 
-#ifdef _WIN32
-        SetConsoleMode(GetStdHandle(STD_INPUT_HANDLE), prompt_orig_mode);
-#else
         tcsetattr(STDIN_FILENO, TCSANOW, &prompt_orig_tios);
-#endif
 
         prompt_mode_saved = false;
 }
 
-/**
- * @brief Checks if the input comes from a terminal, so that it can be edited.
- */
-static bool prompt_is_interactive(void)
-{
-#ifdef _WIN32
-        return _isatty(_fileno(stdin)) != 0;
-#else
-        return isatty(STDIN_FILENO) != 0;
-#endif
-}
-
 static bool prompt_keyboard_init(void)
 {
-#ifdef _WIN32
-        prompt_termbox_initialized = tb_init() == TB_OK;
-#else
         prompt_termbox_initialized = tb_init_fd(STDIN_FILENO) == TB_OK;
-#endif
 
         if (prompt_termbox_initialized) {
                 // So that a lone ESC is reported instead of waiting for the
@@ -202,7 +165,9 @@ static int prompt_read_key(char *utf8, size_t utf8_size)
         if (ev.ch == 0 || utf8_size < 2)
                 return PROMPT_KEY_NONE;
 
-        char encoded[5] = {0};
+        // tb_utf8_unicode_to_char() can write up to six bytes plus the null
+        // terminator, even though the characters kew expects are shorter
+        char encoded[8] = {0};
         int length = tb_utf8_unicode_to_char(encoded, ev.ch);
 
         if (length <= 0 || (size_t)length + 1 > utf8_size)
@@ -280,7 +245,7 @@ char *prompt_read_line(char *buf, size_t buf_size, int start_col)
         if (buf == NULL || buf_size < 2)
                 return NULL;
 
-        if (!prompt_is_interactive()) {
+        if (!isatty(STDIN_FILENO)) {
                 if (fgets(buf, (int)buf_size, stdin) == NULL)
                         return NULL;
 
@@ -399,3 +364,22 @@ char *prompt_read_line(char *buf, size_t buf_size, int start_col)
 
         return buf;
 }
+
+#else
+
+char *prompt_read_line(char *buf, size_t buf_size, int start_col)
+{
+        (void)start_col;
+
+        if (buf == NULL || buf_size < 2)
+                return NULL;
+
+        if (fgets(buf, (int)buf_size, stdin) == NULL)
+                return NULL;
+
+        buf[strcspn(buf, "\n")] = '\0';
+
+        return buf;
+}
+
+#endif
