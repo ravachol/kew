@@ -12,6 +12,8 @@
 
 - Improved search. Fix ordered token matching and hierarchy fallback in search_match. By @vefose.
 
+- Do "kew all" function only when no more args are provided. By @Erwin-Iosef.
+
 ## kew 4.4.6
 
 #### Enhancements
