@@ -14,6 +14,8 @@
 
 - Do "kew all" function only when no more args are provided. By @Erwin-Iosef.
 
+- Fix first run path prompt inserting control characters such as Tab, Home and Ctrl+Backspace into the path, the prompt now supports line editing. By @ArrBrants. Reported by @roverton.
+
 ## kew 4.4.6
 
 #### Enhancements
