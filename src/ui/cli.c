@@ -13,6 +13,7 @@
 #include "ui/render_ui.h"
 #include "ui/settings.h"
 #include "ui/input.h"
+#include "ui/prompt.h"
 
 #include "utils/file.h"
 #include "utils/term.h"
@@ -165,13 +166,13 @@ void set_music_path(void)
 
                         apply_color(ui_settings->kewColorRGB);
 
-                        if (fgets(choice, sizeof(choice), stdin) == NULL) {
+                        if (prompt_read_line(choice, sizeof(choice), indent + 1) == NULL) {
                                 print_blank_spaces(indent);
                                 printf(_("Error reading input.\n"));
                                 exit(1);
                         }
 
-                        if (choice[0] == '\n' || choice[0] == '\0') {
+                        if (choice[0] == '\0') {
                                 c_strcpy(settings->path, path, sizeof(settings->path));
                                 set_path(settings->path);
                                 return;
@@ -195,7 +196,7 @@ void set_music_path(void)
                 printf(_("Type a path to your music folder:\n\n"));
                 print_blank_spaces(indent);
 
-                if (fgets(choice, sizeof(choice), stdin) == NULL) {
+                if (prompt_read_line(choice, sizeof(choice), indent + 1) == NULL) {
                         print_blank_spaces(indent);
                         printf(_("Error reading input.\n"));
                         exit(1);
@@ -203,7 +204,6 @@ void set_music_path(void)
         }
 
         print_blank_spaces(indent);
-        choice[strcspn(choice, "\n")] = '\0';
 
         size_t len = strlen(choice);
         if (len > 1 && choice[0] == '"' && choice[len - 1] == '"') {

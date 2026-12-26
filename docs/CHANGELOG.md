@@ -51,6 +51,8 @@
 
 - Fix a slight distortion at the beginning of a song after a switch sometimes. By @ravachol.
 
+- Fix first run path prompt inserting control characters such as Tab, Home and Ctrl+Backspace into the path, the prompt now supports line editing. By @ArrBrants, reported by @roverton.
+
 - Fix many minor issues in the sys module (mpris, notifications, etc). By @ravachol.
 
 - Fix cover being printed on the third columen instead of the second in landscape mode. By @ravachol.
