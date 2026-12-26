@@ -953,7 +953,7 @@ int make_playlist(PlayList **playlist, int argc, char *argv[], bool exact_search
         char expanded_path[KEW_PATH_MAX];
         expand_path(path, expanded_path, KEW_PATH_MAX);
 
-        if (strcmp(argv[1], "all") == 0) {
+        if (strcmp(argv[1], "all") == 0 && argc <= 2) {
                 search_type = ReturnAllSongs;
                 shuffle = true;
         }
