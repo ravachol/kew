@@ -22,7 +22,7 @@
 
 - Fix immediate play always starting on the first song when shuffle is enabled. By @toezcan.
 
-- Fix scrolling in lists not always keeping up and pexecuting just the last scrolldown event. By @ravachol.
+- Fix scrolling in lists not always keeping up and executing just the last scrolldown event. By @ravachol.
 
 ## kew 4.4.6
 
