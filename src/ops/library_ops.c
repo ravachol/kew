@@ -305,6 +305,13 @@ void *update_if_top_level_folders_mtimes_changed_thread(void *arg)
         AppState *state = args->state;
         UISettings *ui = &(state->settings);
 
+        if (ui->last_time_app_ran <= 0) {
+                if (args->path)
+                        free(args->path);
+                free(args);
+                return NULL;
+        }
+
         struct stat path_stat;
 
         if (stat(path, &path_stat) == -1) {
@@ -314,8 +321,7 @@ void *update_if_top_level_folders_mtimes_changed_thread(void *arg)
                 return NULL;
         }
 
-        if (get_modification_time(&path_stat) > ui->last_time_app_ran &&
-            ui->last_time_app_ran > 0) {
+        if (get_modification_time(&path_stat) > ui->last_time_app_ran) {
 
                 update_library(path, args->wait_until_complete);
 
@@ -343,7 +349,15 @@ void *update_if_top_level_folders_mtimes_changed_thread(void *arg)
                         continue;
                 }
 
-                char full_path[1024];
+#if defined(_DIRENT_HAVE_D_TYPE) || defined(__APPLE__) || defined(__FreeBSD__) || defined(__NetBSD__) || defined(__OpenBSD__)
+                if (entry->d_type != DT_DIR &&
+                    entry->d_type != DT_LNK &&
+                    entry->d_type != DT_UNKNOWN) {
+                        continue;
+                }
+#endif
+
+                char full_path[KEW_PATH_MAX];
                 snprintf(full_path, sizeof(full_path), "%s/%s", path, entry->d_name);
 
                 if (stat(full_path, &path_stat) == -1)
@@ -352,8 +366,7 @@ void *update_if_top_level_folders_mtimes_changed_thread(void *arg)
                 if (S_ISDIR(path_stat.st_mode)) {
 
                         if (get_modification_time(&path_stat) >
-                                ui->last_time_app_ran &&
-                            ui->last_time_app_ran > 0) {
+                                ui->last_time_app_ran) {
 
                                 update_library(path, args->wait_until_complete);
                                 break;
@@ -443,8 +456,8 @@ void library_init(bool set_enqueued_status)
         expand_path(settings->path, expanded, KEW_PATH_MAX);
 
         size_t len = strlen(expanded);
-        if (len > 1 && (expanded[len - 1] == '/' || expanded[len - 1] == '\\') )
-                expanded[len - 1] = '\0';
+        while (len > 1 && (expanded[len - 1] == '/' || expanded[len - 1] == '\\'))
+                expanded[--len] = '\0';
 
         char *lib_path = get_library_file_path();
 
@@ -464,7 +477,10 @@ void library_init(bool set_enqueued_status)
         pthread_mutex_unlock(&(model->state.library_mutex));
 
         bool wait_until_complete = true;
-        update_library_if_changed_detected(wait_until_complete);
+        if (model->library != NULL &&
+            strcmp(model->library->full_path, expanded) == 0) {
+                update_library_if_changed_detected(wait_until_complete);
+        }
 
         bool library_path_changed = false;
         if (model->library && strcmp(model->library->full_path, expanded) != 0)
@@ -487,7 +503,7 @@ void library_init(bool set_enqueued_status)
                 pthread_mutex_unlock(&(model->state.library_mutex));
         }
 
-        if (model->library == NULL || model->library->children == NULL) {
+        if ((model->library == NULL || model->library->children == NULL) && !has_error_message()) {
                 char message[KEW_PATH_MAX + 64];
 
                 snprintf(message, KEW_PATH_MAX + 64, "No music found at %s.", settings->path);
