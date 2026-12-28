@@ -369,6 +369,7 @@ gboolean mainloop_callback(gpointer data)
 
         // Throttle updates depending on current view
         gboolean should_run =
+            has_pending_msgs() ||
             has_active_animation ||
             (update_counter % 2 == 0 && ctx->render_often) ||
             (update_counter % 4 == 0 && ctx->render_search) ||
