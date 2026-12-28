@@ -69,6 +69,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE. */
 #include "loader/song_loader.h"
 
 #include "ops/library_ops.h"
+#include "ops/playback_ops.h"
 #include "ops/playback_state.h"
 #include "ops/playback_system.h"
 #include "ops/playlist_ops.h"
@@ -482,7 +483,9 @@ void auto_resume(double *seconds)
                 ps->waitingForNext = true;
                 sound_system_set_end_of_list_reached(sound_sys, false);
 
-                if (model->state.settings.currentSongSeconds > 0.8) {
+                if (model->state.settings.auto_resume == AUTO_RESUME_PAUSED) {
+                        *seconds = model->state.settings.currentSongSeconds;
+                } else if (model->state.settings.currentSongSeconds > 0.8) {
                         model->state.settings.currentSongSeconds -= 0.8;
                         *seconds = model->state.settings.currentSongSeconds;
                 }
@@ -544,6 +547,10 @@ void run(bool start_playing)
 
         if (playlist->count != 0)
                 check_and_load_next_song(seconds);
+
+        if (!start_playing && model->state.settings.auto_resume == AUTO_RESUME_PAUSED &&
+            sound_system_get_state(sound_sys) == SOUND_STATE_PLAYING)
+                pause_song();
 
         create_loop();
 }
@@ -744,7 +751,7 @@ void state_init(void)
         state->settings.visualizerBrailleMode = false;
         state->settings.visualizer_bar_mode = 2;
         state->settings.titleDelay = 1;
-        state->settings.auto_resume = true;
+        state->settings.auto_resume = AUTO_RESUME_PLAY;
         state->settings.always_crossfade = false;
         state->settings.cacheLibrary = -1;
         state->settings.mouseEnabled = true;
