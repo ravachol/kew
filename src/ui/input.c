@@ -722,6 +722,43 @@ int read_input(char *seq, size_t seq_size)
         return len;
 }
 
+// A held key can produce multiple events in one read. Queue each list movement
+// in order, while keeping the last-event behavior for other actions.
+static bool read_navigation_events(AppState *state, struct tb_event *ev, struct Msg *msg)
+{
+        bool list_view = state->currentView == LIBRARY_VIEW || state->currentView == PLAYLIST_VIEW;
+        bool found_event = false;
+        struct tb_event last_ev = {0};
+
+        while (tb_peek_event(ev, 0) == 0) {
+                if (handle_mouse_event(ev, msg, false)) {
+                        if (msg->type == MSG_SEEK)
+                                return false;
+                } else {
+                        struct Msg binding = map_tb_key_to_event(ev);
+                        if (binding.type == MSG_NONE)
+                                continue;
+
+                        if (list_view && ev->type == TB_EVENT_KEY &&
+                            (binding.type == MSG_SCROLLDOWN || binding.type == MSG_SCROLLUP)) {
+                                reset_digits_pressed();
+                                dispatch_msg(binding);
+                                clear_error_message();
+                                found_event = false;
+                                continue;
+                        }
+                }
+
+                last_ev = *ev;
+                found_event = true;
+        }
+
+        if (found_event)
+                *ev = last_ev;
+
+        return found_event;
+}
+
 #ifdef _WIN32
 
 // FIXME this should be one function that works on all platforms.
@@ -779,10 +816,6 @@ static gboolean on_tb_input(GIOChannel *source, GIOCondition cond, gpointer data
                         bytebuf_nputs(&global.in, seq, seq_length); // feed entire sequence at once
                 }
 
-                struct tb_event last_ev;
-                memset(&last_ev, 0, sizeof(last_ev));
-                bool found_event = false;
-
                 struct Msg msg;
                 msg.type = MSG_NONE;
                 msg.args[0] = '\0';
@@ -812,28 +845,11 @@ static gboolean on_tb_input(GIOChannel *source, GIOCondition cond, gpointer data
                         }
                 } else {
 
-                        // Extract all events in the buffer
-                        while (tb_peek_event(&ev, 0) == 0) {
-                                bool isMouseEvent = handle_mouse_event(&ev, &msg, false);
-                                if (isMouseEvent || map_tb_key_to_event(&ev).type != MSG_NONE) {
-                                        last_ev = ev;
-                                        found_event = true;
-                                }
-
-                                if (msg.type == MSG_SEEK) {
-                                        return FALSE;
-                                }
-                        }
-
-                        if (!found_event)
+                        if (!read_navigation_events(state, &ev, &msg))
                                 return FALSE;
 
-                        // Process only the last event
-                        bool isMouseEvent = handle_mouse_event(&last_ev, &msg, true);
-                        if (!isMouseEvent) {
-
-                                msg = map_tb_key_to_event(&last_ev);
-                        }
+                        if (!handle_mouse_event(&ev, &msg, true))
+                                msg = map_tb_key_to_event(&ev);
                 }
 
                 if (ev.ch >= '0' && ev.ch <= '9' && msg.type == MSG_NONE) {
@@ -948,10 +964,6 @@ static gboolean on_tb_input(GIOChannel *source, GIOCondition cond, gpointer data
                         bytebuf_nputs(&global.in, seq, seq_length); // feed entire sequence at once
                 }
 
-                struct tb_event last_ev;
-                memset(&last_ev, 0, sizeof(last_ev));
-                bool found_event = false;
-
                 struct Msg msg;
                 msg.type = MSG_NONE;
                 msg.args[0] = '\0';
@@ -981,29 +993,12 @@ static gboolean on_tb_input(GIOChannel *source, GIOCondition cond, gpointer data
                         }
                 } else {
 
-                        // Extract all events in the buffer
-                        while (tb_peek_event(&ev, 0) == 0) {
-                                bool isMouseEvent = handle_mouse_event(&ev, &msg, false);
-                                if (isMouseEvent || map_tb_key_to_event(&ev).type != MSG_NONE) {
-                                        last_ev = ev;
-                                        found_event = true;
-                                }
-
-                                if (msg.type == MSG_SEEK) {
-                                        return TRUE;
-                                }
-                        }
-
-                        if (!found_event)
+                        if (!read_navigation_events(state, &ev, &msg))
                                 return TRUE;
 
-                        // Process only the last event
                         dragging_scrollbar = old_dragging;
-                        bool isMouseEvent = handle_mouse_event(&last_ev, &msg, true);
-                        if (!isMouseEvent) {
-
-                                msg = map_tb_key_to_event(&last_ev);
-                        }
+                        if (!handle_mouse_event(&ev, &msg, true))
+                                msg = map_tb_key_to_event(&ev);
                 }
 
                 if (ev.ch >= '0' && ev.ch <= '9' && msg.type == MSG_NONE) {
