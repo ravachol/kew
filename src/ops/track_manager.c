@@ -110,7 +110,18 @@ void load_next_song(bool replace_next_song)
 
         }
 
-        load_song(get_next_song(), false, replace_next_song);
+        Node *next = get_next_song();
+        if (!next) {
+                // Last track
+                atomic_store(&sound_sys->last_track, true);
+                ps->loadedNextSong = true;
+                ps->songLoading = false;
+                ps->skipping = false;
+                ps->songHasErrors = false;
+                return;
+        }
+
+        load_song(next, false, replace_next_song);
 }
 
 int load_first(Node *song)
@@ -201,6 +212,8 @@ void set_end_of_list_reached(void)
 
         ps->skipping = false;
         ps->skipOutOfOrder = false;
+        model->state.ui.metadata_switched = false;
+        model->state.ui.decoder_switched = false;
 
         sound_system_set_end_of_list_reached(sound_sys, true);
 

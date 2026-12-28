@@ -72,6 +72,7 @@ struct sound_system {
         atomic_bool fade_boundary_reached;
         atomic_bool first_song_log;
         atomic_bool streaming_confirmed;
+        atomic_bool last_track;
         atomic_int clock_reset_ms;
 #endif
 

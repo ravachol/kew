@@ -758,6 +758,13 @@ void *decode_loop(void *arg)
                         atomic_store_explicit(&sound->request_switch_metadata, false, memory_order_release);
                         atomic_store_explicit(&sound->decode_finished, false, memory_order_release);
 
+                        // Don't activate the other slot at playlist end.
+                        if (atomic_load(&sound->last_track)) {
+                                set_skip_to_next(false);
+                                set_metadata_switch_reached(true);
+                                break;
+                        }
+
                         switch_metadata(sound);
                 }
 
@@ -1749,6 +1756,7 @@ sound_result_t sound_load_song(const char *file_path, int is_first_decoder, int 
                 return sound_result;
         }
 
+        atomic_store(&sound_s->last_track, false);
         c_strcpy(loader_data->file_path, file_path,
                  sizeof(loader_data->file_path));
 
