@@ -372,23 +372,32 @@ Node *enqueue(FileSystemEntry *entry, bool dont_dequeue)
         return first_enqueued_node;
 }
 
-Node *pick_random_node(Node *first)
+static bool is_path_separator(char c)
 {
-        int count = 0;
-        Node *n = first;
+        return c == '/' || c == '\\';
+}
 
-        while (n) {
-                count++;
-                n = n->next;
+static bool is_path_in_directory(const char *path, const char *directory)
+{
+        size_t len = strlen(directory);
+
+        while (len > 0 && is_path_separator(directory[len - 1]))
+                len--;
+
+        return strncmp(path, directory, len) == 0 && is_path_separator(path[len]);
+}
+
+static Node *pick_random_node_in_directory(const PlayList *playlist, const FileSystemEntry *directory)
+{
+        Node *picked = NULL;
+        int count = 0;
+
+        for (Node *node = playlist->head; node != NULL; node = node->next) {
+                if (is_path_in_directory(node->song.file_path, directory->full_path) && rand() % ++count == 0)
+                        picked = node;
         }
 
-        int idx = rand() % count;
-
-        n = first;
-        while (idx--)
-                n = n->next;
-
-        return n;
+        return picked;
 }
 
 void view_enqueue(bool play_immediately)
@@ -469,6 +478,12 @@ void view_enqueue(bool play_immediately)
                 } else {
                         first_enqueued_node = find_path_in_playlist(entry->full_path, model->playlist);
                 }
+        }
+
+        if (first_enqueued_node && play_immediately && is_shuffle_enabled() && entry && entry->is_directory) {
+                Node *random_node = pick_random_node_in_directory(playlist, entry);
+                if (random_node)
+                        first_enqueued_node = random_node;
         }
 
         if (first_enqueued_node && (play_immediately || is_stopped()) && playlist->count != 0) {
