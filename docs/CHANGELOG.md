@@ -4,6 +4,8 @@
 
 ### Enhancements
 
+- Improved support for remote disks. Avoid per-file stat() calls during library directory scans. By @vefose.
+
 - Added Dracula theme. By @furansa.
 
 #### Bug fixes
