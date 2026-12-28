@@ -33,6 +33,7 @@
 #include "utils/k_log.h"
 #include "utils/utils.h"
 
+static const double previous_restart_threshold_seconds = 3.0;
 static bool skip_in_progress = false;
 static int num_playlist_name_letters = 0;
 static int num_playlist_name_bytes = 0;
@@ -425,6 +426,13 @@ void switch_to_next_song(void)
         skip();
 }
 
+static bool should_restart_current_song(void)
+{
+        return get_model()->state.settings.previousRestartsTrack &&
+               get_current_song() != NULL && !is_stopped() &&
+               get_elapsed_seconds() > previous_restart_threshold_seconds;
+}
+
 void switch_to_prev_song(void)
 {
 
@@ -435,6 +443,12 @@ void switch_to_prev_song(void)
 
         if (model->state.settings.repeatState == SOUND_STATE_REPEAT && model->playlist->count == 1) {
                 skip_to_begginning_of_song();
+                return;
+        }
+
+        if (should_restart_current_song() && set_position(0)) {
+                flush_seek();
+                set_dirty(DIRTY_ALL);
                 return;
         }
 
