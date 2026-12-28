@@ -154,7 +154,7 @@ void transfer_settings_to_ui(void)
         ui_settings->searchHierarchy = (settings->searchHierarchy[0] == '1');
         ui_settings->saveRepeatShuffleSettings = (settings->saveRepeatShuffleSettings[0] == '1');
         ui_settings->trackTitleAsWindowTitle = (settings->trackTitleAsWindowTitle[0] == '1');
-        ui_settings->auto_resume = (settings->auto_resume[0] == '1');
+        ui_settings->auto_resume = get_number(settings->auto_resume);
         ui_settings->always_crossfade = (settings->always_crossfade[0] == '1');
         ui_settings->allowNotifications = (settings->allowNotifications[0] == '1');
         snprintf(ui_settings->coverStyle, sizeof(ui_settings->coverStyle), "%s",

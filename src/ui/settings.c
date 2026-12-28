@@ -2462,7 +2462,7 @@ void set_config(AppSettings *settings, UISettings *ui)
         fprintf(file, "collapseTopLevel=%s\n\n", settings->collapseTopLevel);
         fprintf(file, "# Keep independently opened folders visible in Library and Search when set to 0.\n\n");
         fprintf(file, "autoCloseFolders=%s\n\n", settings->autoCloseFolders);
-        fprintf(file, "\n# Resume last playing song when starting kew.\n\n");
+        fprintf(file, "\n# Resume last playing song when starting kew, 0=off, 1=play, 2=paused.\n\n");
         fprintf(file, "autoResume=%s\n\n", settings->auto_resume);
 
         fprintf(file, "# Toggle animated song title, set to 0 to disable.\n\n");

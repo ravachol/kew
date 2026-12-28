@@ -96,8 +96,18 @@ Close opened folders when navigating away in Library and Search. Set to
 to keep multiple folders open until each is closed. Default:
 .IR 1 .
 .TP
-.BI autoResume " bool"
-Resume the last playing song automatically when kew starts. Default:
+.BI autoResume " int"
+Resume the last playing song automatically when kew starts.
+.RS
+.IP 0 4
+off
+.IP 1 4
+resume playing
+.IP 2 4
+resume paused
+.RE
+.IP
+Default:
 .IR 0 .
 .TP
 .BI titleDelay " bool"
