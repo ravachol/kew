@@ -1111,6 +1111,13 @@ static gboolean get_can_go_next(GDBusConnection *connection,
         return TRUE;
 }
 
+static bool has_previous_action(const Node *current)
+{
+        return current != NULL &&
+               (current->prev != NULL ||
+                get_model()->state.settings.previousRestartsTrack);
+}
+
 static gboolean
 get_can_go_previous(GDBusConnection *connection, const gchar *sender,
                     const gchar *object_path, const gchar *interface_name,
@@ -1127,8 +1134,7 @@ get_can_go_previous(GDBusConnection *connection, const gchar *sender,
 
         Node *current = get_current_song();
 
-        can_go_previous =
-            (current != NULL && current->prev != NULL);
+        can_go_previous = has_previous_action(current);
 
         *value = g_variant_new_boolean(can_go_previous);
 
@@ -1912,8 +1918,7 @@ void emit_metadata_changed(const gchar *title, const gchar *artist,
                               metadata_variant);
         g_variant_builder_add(
             &changed_properties_builder, "{sv}", "CanGoPrevious",
-            g_variant_new_boolean(
-                (current_song != NULL && current_song->prev != NULL)));
+            g_variant_new_boolean(has_previous_action(current_song)));
 
         PlayList *playlist = get_playlist();
 

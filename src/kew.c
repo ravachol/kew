@@ -734,6 +734,7 @@ void state_init(void)
         state->settings.hideTimeStatus = true;
         state->settings.simpleTimeStatus = true;
         state->settings.quitAfterStopping = false;
+        state->settings.previousRestartsTrack = false;
         state->settings.hideGlimmeringText = false;
         state->settings.useArtistsLink = true;
         state->settings.coverAnsi = false;

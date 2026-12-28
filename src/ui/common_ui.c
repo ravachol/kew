@@ -141,6 +141,7 @@ void transfer_settings_to_ui(void)
         ui_settings->discordRPCEnabled = (settings->discordRPCEnabled[0] == '1');
         ui_settings->quitAfterStopping = (settings->quitAfterStopping[0] == '1');
         ui_settings->clearListClearsAll = (settings->clearListClearsAll[0] == '1');
+        ui_settings->previousRestartsTrack = (settings->previousRestartsTrack[0] == '1');
         ui_settings->hideGlimmeringText = (settings->hideGlimmeringText[0] == '1');
         ui_settings->useArtistsLink = (settings->useArtistLink[0] == '1');
         ui_settings->mouseEnabled = (settings->mouseEnabled[0] == '1');

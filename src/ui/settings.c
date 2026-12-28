@@ -928,6 +928,8 @@ void set_default_config(AppSettings *settings)
                  sizeof(settings->quitAfterStopping));
         c_strcpy(settings->clearListClearsAll, "1",
                  sizeof(settings->clearListClearsAll));
+        c_strcpy(settings->previousRestartsTrack, "0",
+                 sizeof(settings->previousRestartsTrack));
         c_strcpy(settings->hideGlimmeringText, "0",
                  sizeof(settings->hideGlimmeringText));
         c_strcpy(settings->useArtistLink, "1",
@@ -1611,6 +1613,10 @@ void construct_app_settings(AppSettings *settings, KeyValuePair *pairs, int coun
                 } else if (strcmp(lowercase_key, "clearlistclearsall") == 0) {
                         snprintf(settings->clearListClearsAll,
                                  sizeof(settings->clearListClearsAll), "%s",
+                                 pair->value);
+                } else if (strcmp(lowercase_key, "previousrestartstrack") == 0) {
+                        snprintf(settings->previousRestartsTrack,
+                                 sizeof(settings->previousRestartsTrack), "%s",
                                  pair->value);
                 } else if (strcmp(lowercase_key, "hideglimmeringtext") == 0) {
                         snprintf(settings->hideGlimmeringText,
@@ -2334,6 +2340,12 @@ void set_config(AppSettings *settings, UISettings *ui)
                                sizeof(settings->clearListClearsAll))
                     : c_strcpy(settings->clearListClearsAll, "0",
                                sizeof(settings->clearListClearsAll));
+        if (settings->previousRestartsTrack[0] == '\0')
+                ui->previousRestartsTrack
+                    ? c_strcpy(settings->previousRestartsTrack, "1",
+                               sizeof(settings->previousRestartsTrack))
+                    : c_strcpy(settings->previousRestartsTrack, "0",
+                               sizeof(settings->previousRestartsTrack));
         if (settings->hideGlimmeringText[0] == '\0')
                 ui->hideGlimmeringText
                     ? c_strcpy(settings->hideGlimmeringText, "1",
@@ -2473,6 +2485,9 @@ void set_config(AppSettings *settings, UISettings *ui)
 
         fprintf(file, "# Whether clearing the playlist also removes the currently playing song.\n\n");
         fprintf(file, "clearListClearsAll=%s\n\n", settings->clearListClearsAll);
+
+        fprintf(file, "# Previous restarts the current song if more than 3 seconds have played.\n\n");
+        fprintf(file, "previousRestartsTrack=%s\n\n", settings->previousRestartsTrack);
 
         fprintf(file, "# Glimmering text on the bottom row.\n\n");
         fprintf(file, "hideGlimmeringText=%s\n\n",
