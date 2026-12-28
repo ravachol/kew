@@ -651,8 +651,12 @@ int remove_empty_directories(FileSystemEntry *node, int depth)
 #include <wchar.h>
 #include <windows.h>
 
-static int read_directory(const char *path, FileSystemEntry *parent)
+static int read_directory(const char *path, FileSystemEntry *parent,
+                          const regex_t *regex, int depth)
 {
+        if (depth >= MAX_RECURSION_DEPTH)
+                return 0;
+
         wchar_t wpath[KEW_PATH_MAX];
         wchar_t pattern[KEW_PATH_MAX];
 
@@ -671,9 +675,6 @@ static int read_directory(const char *path, FileSystemEntry *parent)
 
         if (hFind == INVALID_HANDLE_VALUE)
                 return 0;
-
-        regex_t regex;
-        regcomp(&regex, AUDIO_EXTENSIONS, REG_EXTENDED | REG_ICASE);
 
         int num_entries = 0;
 
@@ -695,141 +696,165 @@ static int read_directory(const char *path, FileSystemEntry *parent)
                     NULL,
                     NULL);
 
-                // Build full wide path
-                wchar_t child_wpath[KEW_PATH_MAX];
-
-                swprintf(
-                    child_wpath,
-                    KEW_PATH_MAX,
-                    L"%ls\\%ls",
-                    wpath,
-                    fd.cFileName);
-
-                struct _stat st;
-                if (_wstat(child_wpath, &st) == -1)
-                        continue;
-
                 int is_dir = (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
 
-                char exto[100];
-                extract_extension(utf8_name, sizeof(exto) - 1, exto);
+                if (!is_dir) {
+                        char exto[100];
+                        extract_extension(utf8_name, sizeof(exto) - 1, exto);
+                        if (match_regex(regex, exto) != 0)
+                                continue;
+                }
 
-                int is_audio = match_regex(&regex, exto);
+                time_t mtime = 0;
+                if (is_dir) {
+                        wchar_t child_wpath[KEW_PATH_MAX];
+                        swprintf(
+                            child_wpath,
+                            KEW_PATH_MAX,
+                            L"%ls\\%ls",
+                            wpath,
+                            fd.cFileName);
 
-                if (is_audio == 0 || is_dir) {
+                        struct _stat st;
+                        if (_wstat(child_wpath, &st) == -1)
+                                continue;
+                        mtime = st.st_mtime;
+                }
 
-                        FileSystemEntry *child =
-                            create_entry(
-                                utf8_name,
-                                is_dir,
-                                parent,
-                                st.st_mtime);
+                FileSystemEntry *child =
+                    create_entry(
+                        utf8_name,
+                        is_dir,
+                        parent,
+                        mtime);
 
-                        if (child) {
+                if (child) {
 
-                                set_full_path(child, path, utf8_name);
+                        set_full_path(child, path, utf8_name);
 
-                                if (child->full_path)
-                                        add_child(parent, child);
-
+                        if (child->full_path) {
+                                add_child(parent, child);
                                 if (is_dir) {
                                         num_entries++;
                                         num_entries += read_directory(
                                             child->full_path,
-                                            child);
+                                            child,
+                                            regex,
+                                            depth + 1);
                                 }
+                        } else {
+                                free(child->name);
+                                free(child);
                         }
                 }
 
         } while (FindNextFileW(hFind, &fd));
 
         FindClose(hFind);
-        regfree(&regex);
 
         return num_entries;
 }
 
 #else
 
-static int read_directory(const char *path, FileSystemEntry *parent)
-{
-        struct dirent **entries;
-        int dir_entries =
-            scandir(path, &entries, NULL, compare_lib_entries_reversed);
+void sort_file_system_entry_children(FileSystemEntry *parent,
+                                     int (*comparator)(const void *, const void *));
 
-        if (dir_entries < 0) {
+static int read_directory(const char *path, FileSystemEntry *parent,
+                          const regex_t *regex, int depth)
+{
+        if (depth >= MAX_RECURSION_DEPTH) {
                 return 0;
         }
 
-        regex_t regex;
-        regcomp(&regex, AUDIO_EXTENSIONS, REG_EXTENDED | REG_ICASE);
+        DIR *dir = opendir(path);
+        if (dir == NULL) {
+                return 0;
+        }
 
-        int num_entries = 0;
+        struct stat dir_stats;
+        if (fstat(dirfd(dir), &dir_stats) == 0) {
+                parent->mtime = dir_stats.st_mtime;
+        }
 
-        for (int i = 0; i < dir_entries; ++i) {
-                struct dirent *entry = entries[i];
-
-                if (entry == NULL) {
+        struct dirent *entry;
+        while ((entry = readdir(dir)) != NULL) {
+                if (entry->d_name[0] == '.') {
                         continue;
                 }
 
-                if (entry->d_name[0] != '.' &&
-                    strcmp(entry->d_name, ".") != 0 &&
-                    strcmp(entry->d_name, "..") != 0) {
+                int is_dir = 0;
+                int need_stat = 1;
+
+#if defined(_DIRENT_HAVE_D_TYPE) || defined(__APPLE__) || defined(__FreeBSD__) || defined(__NetBSD__) || defined(__OpenBSD__)
+                if (entry->d_type == DT_REG) {
+                        is_dir = 0;
+                        need_stat = 0;
+                } else if (entry->d_type == DT_DIR) {
+                        is_dir = 1;
+                        need_stat = 0;
+                } else if (entry->d_type != DT_UNKNOWN && entry->d_type != DT_LNK) {
+                        continue;
+                }
+#endif
+
+                if (need_stat) {
                         char child_path[KEW_PATH_MAX];
                         snprintf(child_path, sizeof(child_path), "%s/%s", path,
                                  entry->d_name);
 
                         struct stat file_stats;
                         if (stat(child_path, &file_stats) == -1) {
-                                free(entry);
                                 continue;
                         }
 
-                        int is_dir = true;
-
-                        if (S_ISREG(file_stats.st_mode)) {
-                                is_dir = false;
-                        }
-
-                        char exto[100];
-                        extract_extension(entry->d_name, sizeof(exto) - 1, exto);
-
-                        int is_audio = match_regex(&regex, exto);
-
-                        if (is_audio == 0 || is_dir) {
-
-                                FileSystemEntry *child =
-                                    create_entry(entry->d_name, is_dir, parent, file_stats.st_mtime);
-
-                                if (child == NULL) {
-                                        free(entry);
-                                        continue;
-                                }
-
-                                set_full_path(child, path, entry->d_name);
-
-                                if (child->full_path == NULL) {
-                                        free(child);
-                                        free(entry);
-                                        continue;
-                                }
-
-                                add_child(parent, child);
-
-                                if (is_dir) {
-                                        num_entries++;
-                                        num_entries +=
-                                            read_directory(child_path, child);
-                                }
+                        if (S_ISDIR(file_stats.st_mode)) {
+                                is_dir = 1;
+                        } else if (S_ISREG(file_stats.st_mode)) {
+                                is_dir = 0;
+                        } else {
+                                continue;
                         }
                 }
 
-                free(entry);
+                if (!is_dir) {
+                        char exto[100];
+                        extract_extension(entry->d_name, sizeof(exto) - 1, exto);
+                        if (match_regex(regex, exto) != 0) {
+                                continue;
+                        }
+                }
+
+                FileSystemEntry *child =
+                    create_entry(entry->d_name, is_dir, parent, 0);
+
+                if (child == NULL) {
+                        continue;
+                }
+
+                set_full_path(child, path, entry->d_name);
+
+                if (child->full_path == NULL) {
+                        free(child->name);
+                        free(child);
+                        continue;
+                }
+
+                add_child(parent, child);
         }
 
-        free(entries);
-        regfree(&regex);
+        closedir(dir);
+
+        sort_file_system_entry_children(parent, compare_entry_natural);
+
+        int num_entries = 0;
+        for (FileSystemEntry *child = parent->children; child != NULL; child = child->next) {
+                if (child->is_directory) {
+                        num_entries++;
+                        num_entries +=
+                            read_directory(child->full_path, child, regex, depth + 1);
+                }
+        }
 
         return num_entries;
 }
@@ -839,10 +864,22 @@ static int read_directory(const char *path, FileSystemEntry *parent)
 FileSystemEntry *create_directory_tree(const char *start_path, int *num_entries)
 {
         FileSystemEntry *root = create_entry("root", 1, NULL, 0);
+        if (root == NULL) {
+                *num_entries = 0;
+                return NULL;
+        }
 
         set_full_path(root, start_path, "");
 
-        *num_entries = read_directory(start_path, root);
+        regex_t regex;
+        if (regcomp(&regex, AUDIO_EXTENSIONS, REG_EXTENDED | REG_ICASE) != 0) {
+                *num_entries = 0;
+                return root;
+        }
+
+        *num_entries = read_directory(start_path, root, &regex, 0);
+        regfree(&regex);
+
         *num_entries -= remove_empty_directories(root, 0);
 
         return root;
