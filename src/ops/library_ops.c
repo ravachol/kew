@@ -456,8 +456,8 @@ void library_init(bool set_enqueued_status)
         expand_path(settings->path, expanded, KEW_PATH_MAX);
 
         size_t len = strlen(expanded);
-        if (len > 1 && (expanded[len - 1] == '/' || expanded[len - 1] == '\\') )
-                expanded[len - 1] = '\0';
+        while (len > 1 && (expanded[len - 1] == '/' || expanded[len - 1] == '\\'))
+                expanded[--len] = '\0';
 
         char *lib_path = get_library_file_path();
 
@@ -503,7 +503,7 @@ void library_init(bool set_enqueued_status)
                 pthread_mutex_unlock(&(model->state.library_mutex));
         }
 
-        if (model->library == NULL || model->library->children == NULL) {
+        if ((model->library == NULL || model->library->children == NULL) && !has_error_message()) {
                 char message[KEW_PATH_MAX + 64];
 
                 snprintf(message, KEW_PATH_MAX + 64, "No music found at %s.", settings->path);

@@ -14,6 +14,7 @@
 #include "directorytree.h"
 
 #include "common/appstate.h"
+#include "common/common.h"
 
 #include "ops/search_match.h"
 
@@ -22,6 +23,7 @@
 #include "utils/utils.h"
 
 #include <dirent.h>
+#include <errno.h>
 #include <glib.h>
 #include <limits.h>
 #include <regex.h>
@@ -318,7 +320,18 @@ void set_full_path(FileSystemEntry *entry,
                 parentLen--;
         }
 
-        size_t needed = parentLen + 1 + nameLen + 1;
+        if (nameLen == 0) {
+                if (parentLen == 0 && parent_path[0] != '\0') {
+                        parentLen = 1;
+                } else if (parentLen == 2 && parent_path[1] == ':' &&
+                           (parent_path[2] == '/' || parent_path[2] == '\\')) {
+                        parentLen = 3;
+                }
+        }
+
+        size_t needed = (nameLen == 0)
+                            ? (parentLen + 1)
+                            : (parentLen + 1 + nameLen + 1);
 
         if (needed > KEW_PATH_MAX) {
 
@@ -336,14 +349,16 @@ void set_full_path(FileSystemEntry *entry,
 
                 snprintf(entry->full_path,
                          needed,
-                         "%s",
+                         "%.*s",
+                         (int)parentLen,
                          parent_path);
 
         } else {
 
                 snprintf(entry->full_path,
                          needed,
-                         "%s%c%s",
+                         "%.*s%c%s",
+                         (int)parentLen,
                          parent_path,
                          sep,
                          entry_name);
@@ -652,7 +667,7 @@ int remove_empty_directories(FileSystemEntry *node, int depth)
 #include <windows.h>
 
 static int read_directory(const char *path, FileSystemEntry *parent,
-                          const regex_t *regex, int depth)
+                          const regex_t *regex, int depth, bool *had_error)
 {
         if (depth >= MAX_RECURSION_DEPTH)
                 return 0;
@@ -740,7 +755,8 @@ static int read_directory(const char *path, FileSystemEntry *parent,
                                             child->full_path,
                                             child,
                                             regex,
-                                            depth + 1);
+                                            depth + 1,
+                                            had_error);
                                 }
                         } else {
                                 free(child->name);
@@ -749,6 +765,14 @@ static int read_directory(const char *path, FileSystemEntry *parent,
                 }
 
         } while (FindNextFileW(hFind, &fd));
+
+        DWORD find_err = GetLastError();
+        if (find_err != ERROR_NO_MORE_FILES) {
+                k_log("read_directory: FindNextFileW failed for '%s' (error %lu)",
+                      path, (unsigned long)find_err);
+                if (had_error != NULL)
+                        *had_error = true;
+        }
 
         FindClose(hFind);
 
@@ -761,7 +785,7 @@ void sort_file_system_entry_children(FileSystemEntry *parent,
                                      int (*comparator)(const void *, const void *));
 
 static int read_directory(const char *path, FileSystemEntry *parent,
-                          const regex_t *regex, int depth)
+                          const regex_t *regex, int depth, bool *had_error)
 {
         if (depth >= MAX_RECURSION_DEPTH) {
                 return 0;
@@ -778,7 +802,21 @@ static int read_directory(const char *path, FileSystemEntry *parent,
         }
 
         struct dirent *entry;
-        while ((entry = readdir(dir)) != NULL) {
+        for (;;) {
+                errno = 0;
+                entry = readdir(dir);
+                if (entry == NULL) {
+                        int read_err = errno;
+                        if (read_err != 0) {
+                                k_log("read_directory: readdir failed for '%s': %s",
+                                      path, strerror(read_err));
+                                if (had_error != NULL) {
+                                        *had_error = true;
+                                }
+                        }
+                        break;
+                }
+
                 if (entry->d_name[0] == '.') {
                         continue;
                 }
@@ -800,8 +838,13 @@ static int read_directory(const char *path, FileSystemEntry *parent,
 
                 if (need_stat) {
                         char child_path[KEW_PATH_MAX];
-                        snprintf(child_path, sizeof(child_path), "%s/%s", path,
-                                 entry->d_name);
+                        if (path[0] == '/' && path[1] == '\0') {
+                                snprintf(child_path, sizeof(child_path), "/%s",
+                                         entry->d_name);
+                        } else {
+                                snprintf(child_path, sizeof(child_path), "%s/%s", path,
+                                         entry->d_name);
+                        }
 
                         struct stat file_stats;
                         if (stat(child_path, &file_stats) == -1) {
@@ -852,7 +895,7 @@ static int read_directory(const char *path, FileSystemEntry *parent,
                 if (child->is_directory) {
                         num_entries++;
                         num_entries +=
-                            read_directory(child->full_path, child, regex, depth + 1);
+                            read_directory(child->full_path, child, regex, depth + 1, had_error);
                 }
         }
 
@@ -870,6 +913,12 @@ FileSystemEntry *create_directory_tree(const char *start_path, int *num_entries)
         }
 
         set_full_path(root, start_path, "");
+        if (root->full_path == NULL) {
+                free(root->name);
+                free(root);
+                *num_entries = 0;
+                return NULL;
+        }
 
         regex_t regex;
         if (regcomp(&regex, AUDIO_EXTENSIONS, REG_EXTENDED | REG_ICASE) != 0) {
@@ -877,8 +926,13 @@ FileSystemEntry *create_directory_tree(const char *start_path, int *num_entries)
                 return root;
         }
 
-        *num_entries = read_directory(start_path, root, &regex, 0);
+        bool had_error = false;
+        *num_entries = read_directory(root->full_path, root, &regex, 0, &had_error);
         regfree(&regex);
+
+        if (had_error) {
+                set_error_message("Library scan encountered an error");
+        }
 
         *num_entries -= remove_empty_directories(root, 0);
 
