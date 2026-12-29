@@ -394,6 +394,7 @@ typedef struct
         int cacheLibrary;         /**< Whether to cache the music library. */
         bool quitAfterStopping;   /**< Exit application automatically after playback stops. */
         bool clearListClearsAll;  /**< Whether clearing the playlist also removes the currently playing song. */
+        bool previousRestartsTrack; /**< Previous restarts the current song unless it just started. */
         bool hideGlimmeringText;  /**< Disable animated/glimmering bottom row text. */
         bool useArtistsLink;       /**< Whether to make links out of homepage URLs. */
         time_t last_time_app_ran; /**< Timestamp of last run, used to detect library changes. */
@@ -706,6 +707,7 @@ typedef struct
         char simpleTimeStatus[2];
         char quitAfterStopping[2];
         char clearListClearsAll[2];
+        char previousRestartsTrack[2];
         char hideGlimmeringText[2];
         char useArtistLink[2];
         char nextView[6];

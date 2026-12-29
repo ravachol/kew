@@ -143,7 +143,9 @@ void skip_to_last_song(void);
  * @brief Skip to the previous song in the playlist.
  *
  * Handles paused/stopped states, rebuilds decoders if required,
- * and restarts playback from the previous entry.
+ * and restarts playback from the previous entry. Goes back to the start
+ * of the current song instead if previousRestartsTrack is enabled and more
+ * than 3 seconds have played.
  */
 void switch_to_prev_song(void);
 
