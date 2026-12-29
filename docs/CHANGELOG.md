@@ -28,6 +28,8 @@
 
 - Fix scrolling in lists not always keeping up and executing just the last scrolldown event. By @ravachol.
 
+- Fix crash in "kew albums" command with more than 2000 albums. By xenogamer0. Reported by @ddarnell.
+
 ## kew 4.4.6
 
 #### Enhancements
