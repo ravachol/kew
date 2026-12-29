@@ -63,7 +63,7 @@ kew                            无参数启动 kew，会打开音乐库视图以
 
 kew all                        随机播放音乐库中所有歌曲，最多 20000 首
 
-kew albums                     随机播放所有专辑，最多 2000 张
+kew albums                     随机播放所有专辑
 
 kew moonlight son              查找并播放《moonlight sonata》
 
