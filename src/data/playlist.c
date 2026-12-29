@@ -1614,6 +1614,7 @@ void shuffle_entries(FileSystemEntry **array, size_t n)
         }
 }
 
+// Counts the albums and, unless albums is NULL, stores them
 void collect_albums(FileSystemEntry *entry, FileSystemEntry **albums,
                     size_t *count)
 {
@@ -1621,7 +1622,8 @@ void collect_albums(FileSystemEntry *entry, FileSystemEntry **albums,
                 return;
 
         if (entry->is_directory && contains_music_files(entry)) {
-                albums[*count] = entry;
+                if (albums != NULL)
+                        albums[*count] = entry;
                 (*count)++;
         }
 
@@ -1637,8 +1639,6 @@ void collect_albums(FileSystemEntry *entry, FileSystemEntry **albums,
 void add_shuffled_albums_to_play_list(FileSystemEntry *root, PlayList *list,
                                       int playlist_max)
 {
-        size_t maxAlbums = 2000;
-        FileSystemEntry *albums[maxAlbums];
         size_t albumCount = 0;
         bool sort = true;
         unsigned long file_count = count_music_files_in_directory(root);
@@ -1647,6 +1647,19 @@ void add_shuffled_albums_to_play_list(FileSystemEntry *root, PlayList *list,
                 sort = false;
         }
 
+        collect_albums(root, NULL, &albumCount);
+
+        if (albumCount == 0)
+                return;
+
+        FileSystemEntry **albums = malloc(albumCount * sizeof(*albums));
+
+        if (albums == NULL) {
+                k_log("add_shuffled_albums_to_play_list: memory allocation error.");
+                return;
+        }
+
+        albumCount = 0;
         collect_albums(root, albums, &albumCount);
 
         shuffle_entries(albums, albumCount);
@@ -1660,6 +1673,8 @@ void add_shuffled_albums_to_play_list(FileSystemEntry *root, PlayList *list,
                         add_album_to_play_list_unsorted(list, albums[i], playlist_max);
                 }
         }
+
+        free(albums);
 }
 
 int increment_node_id()
