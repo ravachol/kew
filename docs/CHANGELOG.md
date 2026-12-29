@@ -8,6 +8,10 @@
 
 - Added Dracula theme. By @furansa.
 
+- Adds a previousRestartsTrack option to kewrc. When it's on, previous goes back to the start of the current song if more than 3 seconds have played, otherwise to the previous song, like many other players do. By @toezcan.
+
+- Add option to auto-resume paused. By @toezcan.
+
 #### Bug fixes
 
 - Fix crash on playlist end. By @ravachol.
