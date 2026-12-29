@@ -78,6 +78,12 @@ typedef enum {
 } CellKind;
 
 typedef enum {
+        AUTO_RESUME_OFF,
+        AUTO_RESUME_PLAY,
+        AUTO_RESUME_PAUSED
+} AutoResumeMode;
+
+typedef enum {
         FADE_QUICK,
         FADE_MEDIUM,
         FADE_SLOW
@@ -436,7 +442,7 @@ typedef struct
 
         double currentSongSeconds;
         int currentSongId;
-        int auto_resume;
+        AutoResumeMode auto_resume;
 
         int always_crossfade;
         int fade_enter_song_ms;
