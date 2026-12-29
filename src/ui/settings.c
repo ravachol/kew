@@ -928,7 +928,7 @@ void set_default_config(AppSettings *settings)
                  sizeof(settings->quitAfterStopping));
         c_strcpy(settings->clearListClearsAll, "1",
                  sizeof(settings->clearListClearsAll));
-        c_strcpy(settings->previousRestartsTrack, "0",
+        c_strcpy(settings->previousRestartsTrack, "1",
                  sizeof(settings->previousRestartsTrack));
         c_strcpy(settings->hideGlimmeringText, "0",
                  sizeof(settings->hideGlimmeringText));
