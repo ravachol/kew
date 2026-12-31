@@ -4,13 +4,6 @@
 
 <br>
 
-<div align="center">
-  <a href="https://jenova7.bandcamp.com/album/lost-sci-fi-movie-themes">
-    <img src="images/kew.gif" alt="Screenshot">
-  </a>
-</div>
-<br><br>
-
 [![License](https://img.shields.io/github/license/ravachol/kew?color=333333&style=for-the-badge)](./LICENSE)
 <br>
 [English](README.md) | **简体中文**
