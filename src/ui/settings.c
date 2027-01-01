@@ -179,7 +179,6 @@ static const KeyMap key_map[] = {
     {"F10", TB_KEY_F10},
     {"F11", TB_KEY_F11},
     {"F12", TB_KEY_F12},
-    {"g", TB_KEY_CTRL_G},
 
     // Navigation / editing
     {"Insert", TB_KEY_INSERT},

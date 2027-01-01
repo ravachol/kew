@@ -48,6 +48,8 @@
 
 - Fix when kewrc was newer than kewstaterc settings in kewstaterc fould be overwritten. By @ravachol.
 
+- Incorrect mapping of g key. By @ravachol.
+
 ## kew 4.4.6
 
 #### Enhancements
