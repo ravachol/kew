@@ -643,10 +643,8 @@ void dequeue_children(FileSystemEntry *parent)
                                 dequeue_children(child);
                         }
                 } else if (is_m3u_file(child)) {
-                        if (child->is_enqueued) {
-                                dequeue_m3u(child->full_path, library);
+                        if (child->is_enqueued && dequeue_m3u(child->full_path, library))
                                 child->is_enqueued = 0;
-                        }
                 } else {
                         dequeue_song(child);
                 }
@@ -841,29 +839,32 @@ static gchar *normalize_to_library_path(const char *path, FileSystemEntry *libra
         return canonicalized;
 }
 
-void enqueue_m3u(const char *filepath, FileSystemEntry *library,
+bool enqueue_m3u(const char *filepath, FileSystemEntry *library,
                  Node **first_enqueued_node, bool dont_dequeue)
 {
         Model *model = get_model();
         PlayList *unshuffled_playlist = get_unshuffled_playlist();
         PlayList *playlist = get_playlist();
 
+        *first_enqueued_node = NULL;
         bool root_was_enqueued = library->is_enqueued;
 
         GError *error = NULL;
         gchar *contents;
 
         char filename[KEW_PATH_MAX];
-        expand_path(filepath, filename, KEW_PATH_MAX);
+        if (expand_path(filepath, filename, KEW_PATH_MAX) != 0)
+                return false;
 
         if (!g_file_get_contents(filename, &contents, NULL, &error)) {
                 g_clear_error(&error);
-                return;
+                return false;
         }
 
         gchar *directory = g_path_get_dirname(filename);
         gchar **lines = g_strsplit(contents, "\n", -1);
 
+        GRegex *music = g_regex_new("\\." MUSIC_FILE_EXTENSIONS, G_REGEX_CASELESS | G_REGEX_RAW, 0, NULL);
         int list_row_num = 1;
 
         for (gint i = 0; lines[i] != NULL; i++) {
@@ -873,6 +874,9 @@ void enqueue_m3u(const char *filepath, FileSystemEntry *library,
                 gchar *trimmed_line = g_strstrip(line);
 
                 if (trimmed_line[0] == '#' || trimmed_line[0] == '\0')
+                        continue;
+
+                if (!g_regex_match(music, trimmed_line, 0, NULL))
                         continue;
 
                 gchar *songPath = NULL;
@@ -905,57 +909,63 @@ void enqueue_m3u(const char *filepath, FileSystemEntry *library,
                         }
                 }
 
+                if (!g_file_test(normalized, G_FILE_TEST_IS_REGULAR)) {
+                        g_free(normalized);
+                        continue;
+                }
+
                 Node *found = find_path_in_playlist(normalized, playlist);
 
-                if (dont_dequeue && found) {
-                        if (*first_enqueued_node == NULL)
+                if (found) {
+                        if (dont_dequeue && *first_enqueued_node == NULL)
                                 *first_enqueued_node = found;
-                } else {
-
-                        // Don't add songs that are already enqueued
-                        if (find_path_in_playlist(normalized, playlist) != NULL) {
-                                g_free(normalized);
-                                continue;
-                        }
-
-                        int id = mark_as_enqueued(library, normalized, list_row_num);
-                        list_row_num++;
-
-                        if (id <= 0)
-                                id = increment_node_id();
-
-                        Node *node1 = NULL;
-                        create_node(&node1, normalized, id);
-                        if (add_to_list(unshuffled_playlist, node1) == -1) {
-                                destroy_node(node1);
-                                g_free(normalized);
-                                continue;
-                        }
-
-                        Node *node2 = NULL;
-                        create_node(&node2, normalized, id);
-                        node2->tracklist_id = node1->tracklist_id;
-                        if (add_to_list(playlist, node2) == -1) {
-                                destroy_node(node2);
-                                // Also roll back the insertion of node1.
-                        } else if (*first_enqueued_node == NULL) {
-                                *first_enqueued_node = node2;
-                        }
+                        g_free(normalized);
+                        continue;
                 }
+
+                // Publish the library status only after both lists accept the track.
+                Node *node1 = NULL;
+                create_node(&node1, normalized, 0);
+                if (add_to_list(unshuffled_playlist, node1) == -1) {
+                        destroy_node(node1);
+                        g_free(normalized);
+                        continue;
+                }
+
+                Node *node2 = NULL;
+                create_node(&node2, normalized, 0);
+                node2->tracklist_id = node1->tracklist_id;
+                if (add_to_list(playlist, node2) == -1) {
+                        destroy_node(node2);
+                        delete_from_list(unshuffled_playlist, node1);
+                        g_free(normalized);
+                        continue;
+                }
+
+                int id = mark_as_enqueued(library, normalized, list_row_num++);
+                if (id <= 0)
+                        id = increment_node_id();
+                node1->id = node2->id = id;
+
+                if (*first_enqueued_node == NULL)
+                        *first_enqueued_node = node2;
 
                 g_free(normalized);
         }
 
+        g_regex_unref(music);
         if (!root_was_enqueued)
                 library->is_enqueued = false;
 
         g_free(directory);
         g_strfreev(lines);
         g_free(contents);
+        return *first_enqueued_node != NULL;
 }
 
-void dequeue_m3u(const char *filepath, FileSystemEntry *library)
+bool dequeue_m3u(const char *filepath, FileSystemEntry *library)
 {
+        bool removed = false;
         Model *model = get_model();
         PlayList *unshuffled_playlist = get_unshuffled_playlist();
         PlayList *playlist = get_playlist();
@@ -964,11 +974,12 @@ void dequeue_m3u(const char *filepath, FileSystemEntry *library)
         gchar *contents;
 
         char filename[KEW_PATH_MAX];
-        expand_path(filepath, filename, KEW_PATH_MAX);
+        if (expand_path(filepath, filename, KEW_PATH_MAX) != 0)
+                return false;
 
         if (!g_file_get_contents(filename, &contents, NULL, &error)) {
                 g_clear_error(&error);
-                return;
+                return false;
         }
 
         gchar *directory = g_path_get_dirname(filename);
@@ -1032,6 +1043,7 @@ void dequeue_m3u(const char *filepath, FileSystemEntry *library)
                         // mark_as_dequeued() checks siblings before clearing
                         // parent flags, so other enqueued entries are unaffected.
                         mark_as_dequeued(library, normalized);
+                        removed = true;
                 }
 
                 g_free(normalized);
@@ -1040,6 +1052,7 @@ void dequeue_m3u(const char *filepath, FileSystemEntry *library)
         g_free(directory);
         g_strfreev(lines);
         g_free(contents);
+        return removed;
 }
 
 bool found_last_parent = false;

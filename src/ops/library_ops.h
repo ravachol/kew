@@ -247,16 +247,16 @@ void update_library_if_changed_detected(bool wait_until_complete);
  * Parses the M3U file and adds one node per path to both the shuffled and
  * unshuffled playlists, mirroring enqueue_children(). mark_as_enqueued() is
  * called for each song so the library browser shows the * marker. The M3U
- * entry itself must be marked by the caller after this function returns.
+ * entry itself is marked by the caller on success.
  *
  * @param filepath             Path to the .m3u / .m3u8 file to enqueue.
  * @param library              Root of the library tree whose enqueued flags
  *                             should be set.
- * @param first_enqueued_node  Output: first Node added to the playlist, or
- *                             NULL if nothing was added.
- * @param dont_dequeue  True if only enqueue is allowed
+ * @param first_enqueued_node  First active node added or selected, or NULL on failure.
+ * @param dont_dequeue  Allow selecting an already queued track.
+ * @return True if at least one track was added or selected.
  */
-void enqueue_m3u(const char *filepath, FileSystemEntry *library,
+bool enqueue_m3u(const char *filepath, FileSystemEntry *library,
                  Node **first_enqueued_node, bool dont_dequeue);
 
 /**
@@ -265,13 +265,14 @@ void enqueue_m3u(const char *filepath, FileSystemEntry *library,
  * Parses the M3U file and removes one node per path from both playlists,
  * mirroring dequeue_children(). mark_as_dequeued() is called per song so
  * sibling entries enqueued through other means retain their flags. The M3U
- * entry itself must be cleared by the caller after this function returns.
+ * entry itself is cleared by the caller on success.
  *
  * @param filepath Path to the .m3u / .m3u8 file to dequeue.
  * @param library  Root of the library tree whose enqueued flags should be
  *                 cleared.
+ * @return True if at least one matching track was removed.
  */
-void dequeue_m3u(const char *filepath, FileSystemEntry *library);
+bool dequeue_m3u(const char *filepath, FileSystemEntry *library);
 
 void library_shutdown(void);
 

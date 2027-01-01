@@ -102,24 +102,23 @@ bool check_songs_for_track_number(FileSystemEntry *entry)
 
 int get_relative_depth(const char *base, const char *path)
 {
-    int depth = 0;
+        int depth = 0;
 
-    size_t len = strlen(base);
+        size_t len = strlen(base);
 
-    if (strncmp(base, path, len) != 0)
-        return -1; // Not inside base
+        if (strncmp(base, path, len) != 0)
+                return -1; // Not inside base
 
-    path += len;
+        path += len;
 
-    while (*path)
-    {
-        if (*path == '/')
-            depth++;
+        while (*path) {
+                if (*path == '/')
+                        depth++;
 
-        path++;
-    }
+                path++;
+        }
 
-    return depth;
+        return depth;
 }
 
 bool should_shuffle_enqueued_songs(FileSystemEntry *first_enqueued_entry, FileSystemEntry *entry)
@@ -225,13 +224,11 @@ Node *enqueue_songs(FileSystemEntry *entry, FileSystemEntry **chosen_dir, bool d
                 first_enqueued_node = find_path_in_playlist(first_enqueued_entry->full_path, model->playlist);
         }
 
-        if ((is_shuffle_enabled() && !is_root && num_enqueued)  || shuffle) {
+        if ((is_shuffle_enabled() && !is_root && num_enqueued) || shuffle) {
 
-                if (first_enqueued_node)
-                {
+                if (first_enqueued_node) {
                         first_enqueued_node = shuffle_playlist_from_node(model->playlist, first_enqueued_node, true);
-                }
-                else
+                } else
                         shuffle_playlist(model->playlist);
         }
 
@@ -268,23 +265,18 @@ Node *enqueue_playlist(FileSystemEntry *entry, bool dont_dequeue)
 
         pthread_mutex_lock(&(playlist->mutex));
 
-        if (!entry->is_enqueued) {
-                set_next_song(NULL);
-                ps->nextSongNeedsRebuilding = true;
-
-                enqueue_m3u(entry->full_path, get_library(), &first_enqueued_node, dont_dequeue);
-                entry->is_enqueued = 1;
-        } else if (!dont_dequeue) {
-                set_next_song(NULL);
-                ps->nextSongNeedsRebuilding = true;
-
-                dequeue_m3u(entry->full_path, get_library());
-                entry->is_enqueued = 0;
-        } else {
-                set_next_song(NULL);
-                ps->nextSongNeedsRebuilding = true;
-                enqueue_m3u(entry->full_path, get_library(), &first_enqueued_node, dont_dequeue);
+        bool adding = !entry->is_enqueued || dont_dequeue;
+        bool success = adding
+                           ? enqueue_m3u(entry->full_path, get_library(), &first_enqueued_node, dont_dequeue)
+                           : dequeue_m3u(entry->full_path, get_library());
+        if (!success) {
+                pthread_mutex_unlock(&(playlist->mutex));
+                return NULL;
         }
+
+        entry->is_enqueued = adding;
+        set_next_song(NULL);
+        ps->nextSongNeedsRebuilding = true;
 
         if (state->settings.shuffle_enabled) {
                 if (first_enqueued_node)
