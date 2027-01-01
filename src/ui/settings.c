@@ -1198,8 +1198,15 @@ static char *parse_field(char **s)
                 if (in_quotes) {
                         if (**s == '"') {
                                 (*s)++;
+
+                                trim_start(s);
+
+                                if (**s == ',')
+                                        (*s)++;
+
                                 break;
                         }
+
                         if (**s == '\\') {
                                 (*s)++;
                                 if (**s)
@@ -2023,8 +2030,6 @@ void load_settings_into_ui(AppSettings *settings, UISettings *ui_settings)
         if (tmp > 0)
                 ui_settings->visualizationsFps = tmp;
 
-
-
         tmp = get_number(settings->visualizationsEnabled);
         if (tmp >= 0)
                 ui_settings->visualizationsEnabled = tmp;
@@ -2129,20 +2134,19 @@ void set_prefs(AppSettings *settings, UISettings *ui_settings)
 
         if (settings->coverEnabled[0] == '\0')
                 ui_settings->coverEnabled ? c_strcpy(settings->coverEnabled, "1",
-                                            sizeof(settings->coverEnabled))
-                                 : c_strcpy(settings->coverEnabled, "0",
-                                            sizeof(settings->coverEnabled));
+                                                     sizeof(settings->coverEnabled))
+                                          : c_strcpy(settings->coverEnabled, "0",
+                                                     sizeof(settings->coverEnabled));
         if (settings->coverAnsi[0] == '\0')
                 ui_settings->coverAnsi ? c_strcpy(settings->coverAnsi, "1",
-                                         sizeof(settings->coverAnsi))
-                              : c_strcpy(settings->coverAnsi, "0",
-                                         sizeof(settings->coverAnsi));
+                                                  sizeof(settings->coverAnsi))
+                                       : c_strcpy(settings->coverAnsi, "0",
+                                                  sizeof(settings->coverAnsi));
 
-         ui_settings->visualizationsEnabled ? c_strcpy(settings->visualizationsEnabled, "1",
-                                            sizeof(settings->visualizationsEnabled))
-                                 : c_strcpy(settings->visualizationsEnabled, "0",
-                                            sizeof(settings->visualizationsEnabled));
-
+        ui_settings->visualizationsEnabled ? c_strcpy(settings->visualizationsEnabled, "1",
+                                                      sizeof(settings->visualizationsEnabled))
+                                           : c_strcpy(settings->visualizationsEnabled, "0",
+                                                      sizeof(settings->visualizationsEnabled));
 
         snprintf(settings->visualizer_mode,
                  sizeof(settings->visualizer_mode), "%d",
@@ -2153,9 +2157,9 @@ void set_prefs(AppSettings *settings, UISettings *ui_settings)
                          ui_settings->repeatState);
 
                 ui_settings->shuffle_enabled ? c_strcpy(settings->shuffle_enabled, "1",
-                                               sizeof(settings->shuffle_enabled))
-                                    : c_strcpy(settings->shuffle_enabled, "0",
-                                               sizeof(settings->shuffle_enabled));
+                                                        sizeof(settings->shuffle_enabled))
+                                             : c_strcpy(settings->shuffle_enabled, "0",
+                                                        sizeof(settings->shuffle_enabled));
         }
 
         int current_volume = get_volume();
@@ -2557,7 +2561,6 @@ void set_config(AppSettings *settings, UISettings *ui)
         fprintf(file, "visualizationsFps=%d\n\n", ui->visualizationsFps);
         fprintf(file, "\n# Visualizations Show Preset Author and Name (works in pmstream) 0 = No 1 = Yes.\n\n");
         fprintf(file, "visualizationsShowPresetInfo=%d\n\n", ui->visualizationsShowPresetInfo);
-
 
         fprintf(file, "\n[spectrum visualizer]\n\n");
         fprintf(file, "# Spectrum Visualizer mode: 0=lighten, 1=flat, 2=reversed lighten, 3=party, 4=vibrant. 5=lum vibrant 6=binning 7=two color gradient 8=off.\n\n");
