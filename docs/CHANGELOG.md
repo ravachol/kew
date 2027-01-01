@@ -30,6 +30,11 @@
 
 - Fix crash in "kew albums" command with more than 2000 albums. By xenogamer0. Reported by @ddarnell.
 
+- Remove the missing screenshot from the Chinese README. By @luxiaoyu070.
+
+- Fixed minor issues in macos nowplaying functions. By @ravachol.
+
+
 ## kew 4.4.6
 
 #### Enhancements
