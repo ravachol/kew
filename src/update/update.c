@@ -604,6 +604,11 @@ UpdateResult update(Model *model, struct Msg *msg)
                 result.cmd.type = CMD_LOAD_WAITING_MUSIC;
                 break;
 
+        case MSG_PLAY_NUMBERED_SONG:
+                result.cmd.type = CMD_PLAY_NUMBERED_SONG;
+                result.cmd.value = get_number_from_string(msg->args);
+                break;
+
         case MSG_ENQUEUE:
                 result.cmd.type = CMD_VIEW_ENQUEUE;
                 result.cmd.value = 0;

@@ -8,6 +8,7 @@ typedef enum {
         CMD_CHANGE_VIEW,
         CMD_LOAD_WAITING_MUSIC,
         CMD_VIEW_ENQUEUE,
+        CMD_PLAY_NUMBERED_SONG,
         CMD_PLAY,
         CMD_PAUSE,
         CMD_TOGGLE_PAUSE,

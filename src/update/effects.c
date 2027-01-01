@@ -227,6 +227,16 @@ void run_command(UpdateResult result)
                 mark_error_message_as_printed();
                 break;
 
+        case CMD_PLAY_NUMBERED_SONG:
+                if (result.cmd.value >= 1 && result.cmd.value <= model->playlist->count) {
+                        component_playlist_helper_update_view_state(model, true);
+                        model->playbackState.nextSongNeedsRebuilding = false;
+                        skip_to_numbered_song(result.cmd.value);
+                        model->songdata = get_current_song_data(model->songdata);
+                        set_dirty(DIRTY_PLAYLIST);
+                }
+                break;
+
         case CMD_VIEW_ENQUEUE:
                 view_enqueue(result.cmd.value);
                 break;

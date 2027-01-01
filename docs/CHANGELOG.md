@@ -36,6 +36,8 @@
 
 - Fixed minor issues in macos nowplaying functions. By @ravachol.
 
+- Fix playing a numbered song could enqueue a song. By @ravachol.
+
 
 ## kew 4.4.6
 

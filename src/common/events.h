@@ -75,7 +75,8 @@ enum MsgType {
         MSG_CROSSFADE_SLOW,
         MSG_TOGGLECROSSFADE,
         MSG_PLAY,
-        MSG_MINICONTROLS_SET
+        MSG_MINICONTROLS_SET,
+        MSG_PLAY_NUMBERED_SONG
 };
 
 typedef struct

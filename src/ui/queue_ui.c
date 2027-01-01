@@ -9,7 +9,6 @@
 #include "common/appstate.h"
 
 #include "data/directorytree.h"
-#include "input.h"
 
 #include "ops/library_ops.h"
 #include "ops/playback_state.h"
@@ -22,7 +21,6 @@
 #include "sys/mpris.h"
 #include "sys/sys_integration.h"
 
-#include "ui/components.h"
 #include "utils/k_log.h"
 #include "utils/utils.h"
 #include <ctype.h>
@@ -409,7 +407,6 @@ void view_enqueue(bool play_immediately)
         Model *model = get_model();
         AppState *state = &model->state;
         PlayList *playlist = get_playlist();
-        PlaybackState *ps = get_playback_state();
         FileSystemEntry *entry = NULL;
         Node *current_song = get_current_song();
         Node *first_enqueued_node = NULL;
@@ -427,27 +424,10 @@ void view_enqueue(bool play_immediately)
                 if (song != NULL) {
                         clear_and_play(song);
                 }
-        }
-
-        if (state->currentView == PLAYLIST_VIEW || is_digits_pressed() > 0) {
-                if (is_digits_pressed() == 0) {
-                        playlist_play(playlist);
-                } else {
-                        component_playlist_helper_update_view_state(model, true);
-                        int song_number = get_number_from_string(get_digits_pressed());
-                        reset_digits_pressed();
-
-                        ps->nextSongNeedsRebuilding = false;
-
-                        if (song_number <= playlist->count)
-                                skip_to_numbered_song(song_number);
-                }
-
+        } else if (state->currentView == PLAYLIST_VIEW) {
+                playlist_play(playlist);
                 set_dirty(DIRTY_PLAYLIST);
-        }
-
-        if (state->currentView == LIBRARY_VIEW || state->currentView == SEARCH_VIEW) {
-
+        } else if (state->currentView == LIBRARY_VIEW || state->currentView == SEARCH_VIEW) {
                 if (state->currentView == LIBRARY_VIEW)
                         entry = state->ui.current_lib_entry;
                 else {

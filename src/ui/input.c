@@ -656,6 +656,14 @@ bool handle_mouse_event(struct tb_event *ev, struct Msg *event, bool do_scroll)
         return false;
 }
 
+static void dispatch_numbered_song(void)
+{
+        struct Msg msg = {.type = MSG_PLAY_NUMBERED_SONG};
+        c_strcpy(msg.args, get_digits_pressed(), sizeof(msg.args));
+        reset_digits_pressed();
+        dispatch_msg(msg);
+}
+
 void handle_cooldown(void)
 {
         bool cooldownElapsed = false;
@@ -667,17 +675,8 @@ void handle_cooldown(void)
         if (is_cooldown_elapsed(COOLDOWNDIGITS_MS))
                 cooldownDigitsElapsed = true;
 
-        if (digits_pressed_count > 0 && cooldownDigitsElapsed) {
-                struct Msg msg;
-
-                msg.args[0] = '\0';
-                msg.key[0] = '\0';
-                msg.type = MSG_ENQUEUEANDPLAY;
-
-                dispatch_msg(msg);
-
-                reset_digits_pressed();
-        }
+        if (is_digits_pressed() && cooldownDigitsElapsed)
+                dispatch_numbered_song();
 
         if (cooldownElapsed) {
                 if (!dragging_progressbar) {
@@ -736,8 +735,22 @@ static bool read_navigation_events(AppState *state, struct tb_event *ev, struct 
                                 return false;
                 } else {
                         struct Msg binding = map_tb_key_to_event(ev);
-                        if (binding.type == MSG_NONE)
+                        if (binding.type == MSG_NONE) {
+                                if (ev->type == TB_EVENT_KEY && ev->ch >= '0' && ev->ch <= '9') {
+                                        if (digits_pressed_count < max_digits_pressed_count)
+                                                digits_pressed[digits_pressed_count++] = ev->ch;
+                                        update_last_input_time();
+                                }
                                 continue;
+                        }
+
+                        if (is_digits_pressed() && (binding.type == MSG_ENQUEUE ||
+                                                    binding.type == MSG_EXPAND_FOLDER ||
+                                                    binding.type == MSG_ENQUEUEANDPLAY)) {
+                                dispatch_numbered_song();
+                                found_event = false;
+                                continue;
+                        }
 
                         if (list_view && ev->type == TB_EVENT_KEY &&
                             (binding.type == MSG_SCROLLDOWN || binding.type == MSG_SCROLLUP)) {
@@ -852,16 +865,6 @@ static gboolean on_tb_input(GIOChannel *source, GIOCondition cond, gpointer data
                                 msg = map_tb_key_to_event(&ev);
                 }
 
-                if (ev.ch >= '0' && ev.ch <= '9' && msg.type == MSG_NONE) {
-
-                        if (digits_pressed_count == 0) {
-                                update_last_input_time();
-                        }
-
-                        if (digits_pressed_count < max_digits_pressed_count)
-                                digits_pressed[digits_pressed_count++] = ev.ch;
-                }
-
                 if (msg.type != MSG_NONE) {
                         // Throttle scroll/seek/page events
                         switch (msg.type) {
@@ -893,11 +896,8 @@ static gboolean on_tb_input(GIOChannel *source, GIOCondition cond, gpointer data
                                 update_last_input_time();
                         }
 
-                        // Forget Numbers
-                        if (msg.type != MSG_ENQUEUE && msg.type != MSG_EXPAND_FOLDER &&
-                            msg.type != MSG_GOTOENDOFPLAYLIST && msg.type != MSG_NONE) {
+                        if (msg.type != MSG_NONE && is_digits_pressed())
                                 reset_digits_pressed();
-                        }
 
                         dispatch_msg(msg);
 
@@ -1001,16 +1001,6 @@ static gboolean on_tb_input(GIOChannel *source, GIOCondition cond, gpointer data
                                 msg = map_tb_key_to_event(&ev);
                 }
 
-                if (ev.ch >= '0' && ev.ch <= '9' && msg.type == MSG_NONE) {
-
-                        if (digits_pressed_count == 0) {
-                                update_last_input_time();
-                        }
-
-                        if (digits_pressed_count < max_digits_pressed_count)
-                                digits_pressed[digits_pressed_count++] = ev.ch;
-                }
-
                 if (msg.type != MSG_NONE) {
                         // Throttle scroll/seek/page events
                         switch (msg.type) {
@@ -1042,11 +1032,8 @@ static gboolean on_tb_input(GIOChannel *source, GIOCondition cond, gpointer data
                                 update_last_input_time();
                         }
 
-                        // Forget Numbers
-                        if (msg.type != MSG_ENQUEUE && msg.type != MSG_EXPAND_FOLDER &&
-                            msg.type != MSG_GOTOENDOFPLAYLIST && msg.type != MSG_NONE) {
+                        if (msg.type != MSG_NONE && is_digits_pressed())
                                 reset_digits_pressed();
-                        }
 
                         dispatch_msg(msg);
 
