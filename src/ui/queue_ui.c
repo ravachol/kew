@@ -422,7 +422,9 @@ void view_enqueue(bool play_immediately)
         Node *current_song = get_current_song();
         Node *first_enqueued_node = NULL;
         bool start_playing = true;
-        bool canGoNext = (current_song != NULL && current_song->next != NULL);
+        bool canGoNext =
+            (current_song != NULL && current_song->next != NULL) ||
+            (is_repeat_list_enabled() && playlist->head != NULL);
 
         if (model->state.settings.verbose_mode)
                 k_log("view_enqueue() entered");
@@ -483,9 +485,12 @@ void view_enqueue(bool play_immediately)
 
         // Handle MPRIS can_go_next
         current_song = get_current_song();
-        bool couldGoNext = (current_song != NULL && current_song->next != NULL);
+        bool couldGoNext =
+            (current_song != NULL && current_song->next != NULL) ||
+            (is_repeat_list_enabled() && playlist->head != NULL);
+
         if (canGoNext != couldGoNext) {
-                emit_boolean_property_changed("can_go_next", couldGoNext);
+                emit_boolean_property_changed("CanGoNext", couldGoNext);
         }
 
         model->songdata = get_current_song_data(model->songdata);
