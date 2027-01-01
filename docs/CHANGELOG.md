@@ -44,6 +44,8 @@
 
 - Fix CanGoNext incorrectly written as can_go_next. By @ravachol.
 
+- Fix buffer increment bug in parse_field(). By @ravachol.
+
 ## kew 4.4.6
 
 #### Enhancements

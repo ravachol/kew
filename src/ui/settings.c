@@ -1203,7 +1203,7 @@ static char *parse_field(char **s)
                         if (**s == '\\') {
                                 (*s)++;
                                 if (**s)
-                                        buffer[idx++] = **s++;
+                                        buffer[idx++] = *(*s)++;
                         } else
                                 buffer[idx++] = *(*s)++;
                 } else {
@@ -1214,7 +1214,7 @@ static char *parse_field(char **s)
                         if (**s == '\\') {
                                 (*s)++;
                                 if (**s)
-                                        buffer[idx++] = **s++;
+                                        buffer[idx++] = *(*s)++;
                         } else
                                 buffer[idx++] = *(*s)++;
                 }
