@@ -54,6 +54,8 @@
 
 - Fix editing kewrc m could change the library change detection timestamp. By @ravachol.
 
+- Fix configuration values containing # are corrupted, because it was treated as a comment line. By @ravachol.
+
 ## kew 4.4.6
 
 #### Enhancements

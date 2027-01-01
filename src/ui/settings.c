@@ -1808,6 +1808,29 @@ void construct_app_settings(AppSettings *settings, KeyValuePair *pairs, int coun
         }
 }
 
+// A standalone # after a value starts an inline comment. Keep literal hashes
+// in paths, quoted fields and bindings such as "bind = #, quit".
+static void strip_inline_comment(char *value)
+{
+        bool quoted = false;
+        char *end = value;
+
+        for (char *p = value; *p; p++) {
+                if (*p == '\\' && p[1]) {
+                        p++;
+                } else if (*p == '"') {
+                        quoted = !quoted;
+                } else if (!quoted && *p == '#' && end > value && end < p &&
+                           (!p[1] || isspace((unsigned char)p[1]))) {
+                        *end = '\0';
+                        return;
+                }
+
+                if (!isspace((unsigned char)*p))
+                        end = p + 1;
+        }
+}
+
 static KeyValuePair *read_key_value_pairs(const char *file_path, int *count)
 {
         *count = 0;
@@ -1822,19 +1845,19 @@ static KeyValuePair *read_key_value_pairs(const char *file_path, int *count)
         char line[KEW_PATH_MAX + 256];
         while (fgets(line, sizeof(line), file)) {
                 // Remove trailing newline character if present
-                line[strcspn(line, "\n")] = '\0';
+                line[strcspn(line, "\r\n")] = '\0';
 
-                char *comment = strchr(line, '#');
+                char *start = line;
+                trim_start(&start);
+                if (*start == '#')
+                        continue;
 
-                // Remove comments
-                if (comment != NULL)
-                        *comment = '\0';
-
-                char *delimiter = strchr(line, '=');
+                char *delimiter = strchr(start, '=');
 
                 if (delimiter != NULL) {
                         *delimiter = '\0';
                         char *value = delimiter + 1;
+                        strip_inline_comment(value);
 
                         pair_count++;
                         pairs =
