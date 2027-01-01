@@ -42,6 +42,8 @@
 
 - Fix bug in is_relative_depth(). By @ravachol.
 
+- Fix CanGoNext incorrectly written as can_go_next. By @ravachol.
+
 ## kew 4.4.6
 
 #### Enhancements
