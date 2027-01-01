@@ -50,6 +50,8 @@
 
 - Incorrect mapping of g key. By @ravachol.
 
+- Fix 256 used as max for line in rc files, although KEW_PATH_MAX are used for some settings. By @ravachol.
+
 ## kew 4.4.6
 
 #### Enhancements
