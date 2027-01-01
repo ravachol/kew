@@ -1822,7 +1822,7 @@ KeyValuePair *read_key_value_pairs(const char *file_path, int *count,
         KeyValuePair *pairs = NULL;
         int pair_count = 0;
 
-        char line[256];
+        char line[KEW_PATH_MAX + 256];
         while (fgets(line, sizeof(line), file)) {
                 // Remove trailing newline character if present
                 line[strcspn(line, "\n")] = '\0';
@@ -2671,7 +2671,7 @@ int update_rc(const char *path, const char *key, const char *value)
 
         char **lines = NULL;
         size_t num_lines = 0;
-        char line[MAX_LINE];
+        char line[KEW_PATH_MAX + 256];
         int found = 0;
 
         while (fgets(line, sizeof(line), file)) {
