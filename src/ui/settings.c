@@ -11,6 +11,7 @@
 #include "components.h"
 
 #include "common_ui.h"
+#include "render_ui.h"
 
 #include "common/common.h"
 #include "common/events.h"
@@ -2922,12 +2923,34 @@ k_Size parse_size(const char *str)
         return (k_Size){SIZE_AUTO, 0};
 }
 
-Layout *load_layout_from_config(const char *layout_name)
+enum { MAX_LAYOUT_DEPTH = 16 };
+
+static Layout *load_nested_layout(const char *layout_name, const char **ancestors, int depth)
 {
-        if (!config_has_section(layout_name))
+        // Sibling panes may reuse a section. Only ancestors form a cycle.
+        for (int i = 0; i < depth; i++) {
+                if (strcmp(ancestors[i], layout_name) == 0) {
+                        k_log("Circular layout reference to [%s]", layout_name);
+                        set_error_message("Circular layout reference in current.layout.");
+                        return NULL;
+                }
+        }
+        if (depth >= MAX_LAYOUT_DEPTH) {
+                set_error_message("Layout nesting limit exceeded in current.layout.");
                 return NULL;
+        }
+        if (!config_has_section(layout_name)) {
+                k_log("Missing layout section [%s]", layout_name);
+                set_error_message("Missing layout section in current.layout.");
+                return NULL;
+        }
+        ancestors[depth] = layout_name;
 
         Layout *layout = calloc(1, sizeof(Layout));
+        if (!layout) {
+                set_error_message("Out of memory while loading layout.");
+                return NULL;
+        }
 
         Row *current_row = NULL;
         Pane *current_pane = NULL;
@@ -3011,11 +3034,22 @@ Layout *load_layout_from_config(const char *layout_name)
 
                 } else if (strcmp(e->key, "layout") == 0) {
 
-                        current_pane->child = load_layout_from_config(e->value);
+                        layout_destroy(current_pane->child);
+                        current_pane->child = load_nested_layout(e->value, ancestors, depth + 1);
+                        if (!current_pane->child) {
+                                layout_destroy(layout);
+                                return NULL;
+                        }
                 }
         }
 
         return layout;
+}
+
+Layout *load_layout_from_config(const char *layout_name)
+{
+        const char *ancestors[MAX_LAYOUT_DEPTH];
+        return load_nested_layout(layout_name, ancestors, 0);
 }
 
 #ifdef _WIN32

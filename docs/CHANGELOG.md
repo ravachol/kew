@@ -56,6 +56,8 @@
 
 - Fix configuration values containing # are corrupted, because it was treated as a comment line. By @ravachol.
 
+- Detect and prevent circular layout references. By @ravachol.
+
 ## kew 4.4.6
 
 #### Enhancements

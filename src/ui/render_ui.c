@@ -1146,28 +1146,14 @@ void rebuild_layout(Model *model)
 
 Layout *build_layout_by_name(const char *name)
 {
-        Layout *layout = NULL;
-
-        if (config_has_section(name)) {
-                layout = load_layout_from_config(name);
-                if (layout)
-                        return layout;
+        if (!config_has_section(name)) {
+                ensure_default_layouts();
+                load_layout_config();
         }
 
-        ensure_default_layouts();
-        free_layout_config();
-        load_layout_config();
-
-        if (config_has_section(name)) {
-                layout = load_layout_from_config(name);
-                if (layout)
-                        return layout;
-        }
-
-        if (!layout) {
-                set_error_message("Latest layout not found. Please reinstall kew, or run 'sudo make install' if kew was installed by running make.");
+        Layout *layout = load_layout_from_config(name);
+        if (!layout)
                 dispatch_msg((struct Msg){.type = MSG_QUIT});
-        }
 
         return layout;
 }

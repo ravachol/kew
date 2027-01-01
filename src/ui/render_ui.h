@@ -53,6 +53,9 @@ void draw_buffer_resize(int cols, int rows);
  */
 void ui_init(void);
 
+/** Free a layout and all of its nested layouts. */
+void layout_destroy(Layout *layout);
+
 /**
  * @brief Shuts down the UI.
  *
