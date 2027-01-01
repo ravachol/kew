@@ -676,11 +676,14 @@ static time_t get_file_mtime(const char *path)
         return 0;
 }
 
+static void set_default_config(AppSettings *settings);
+
 void settings_init(AppSettings *settings)
 {
         AppState *state = get_app_state();
 
         keybinding_count = NUM_DEFAULT_KEY_BINDINGS;
+        set_default_config(settings);
 
         char *kewrc = get_config_file_path(SETTINGS_FILE);
         char *kewstaterc = get_prefs_file_path(STATE_FILE);
@@ -910,7 +913,7 @@ TBKeyBinding parse_binding(const char *binding_str,
         return kb;
 }
 
-void set_default_config(AppSettings *settings)
+static void set_default_config(AppSettings *settings)
 {
         c_strcpy(settings->coverEnabled, "1", sizeof(settings->coverEnabled));
         c_strcpy(settings->stripTrackNumbers, "1",
@@ -2092,8 +2095,6 @@ void get_config(AppSettings *settings, UISettings *ui)
                         quit();
                 }
         }
-
-        set_default_config(settings);
 
         char *filepath = get_settings_file_path(configdir, SETTINGS_FILE);
 

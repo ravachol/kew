@@ -46,6 +46,8 @@
 
 - Fix buffer increment bug in parse_field(). By @ravachol.
 
+- Fix when kewrc was newer than kewstaterc settings in kewstaterc fould be overwritten. By @ravachol.
+
 ## kew 4.4.6
 
 #### Enhancements
