@@ -40,6 +40,7 @@
 
 - Fix enqueue / dequeue m3u was considered done even if it had failed. By @ravachol.
 
+- Fix bug in is_relative_depth(). By @ravachol.
 
 ## kew 4.4.6
 

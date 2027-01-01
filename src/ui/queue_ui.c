@@ -100,24 +100,48 @@ bool check_songs_for_track_number(FileSystemEntry *entry)
         return (starts_with_track_number(entry->name) && starts_with_track_number(entry->next->name));
 }
 
+static bool is_path_separator(char c)
+{
+        return c == '/' || c == '\\';
+}
+
+static const char *skip_path_separators(const char *path)
+{
+        while (is_path_separator(*path))
+                path++;
+        return path;
+}
+
+// Match whole library path components, then count the remaining components.
 int get_relative_depth(const char *base, const char *path)
 {
-        int depth = 0;
+        if (!base || !*base || !path || !*path ||
+            is_path_separator(*base) != is_path_separator(*path))
+                return -1;
 
-        size_t len = strlen(base);
+        base = skip_path_separators(base);
+        path = skip_path_separators(path);
+        while (*base) {
+                while (*base && !is_path_separator(*base)) {
+                        if (*base != *path)
+                                return -1;
+                        base++;
+                        path++;
+                }
+                if (*path && !is_path_separator(*path))
+                        return -1;
 
-        if (strncmp(base, path, len) != 0)
-                return -1; // Not inside base
-
-        path += len;
-
-        while (*path) {
-                if (*path == '/')
-                        depth++;
-
-                path++;
+                base = skip_path_separators(base);
+                path = skip_path_separators(path);
         }
 
+        int depth = 0;
+        while (*path) {
+                depth++;
+                while (*path && !is_path_separator(*path))
+                        path++;
+                path = skip_path_separators(path);
+        }
         return depth;
 }
 
@@ -360,11 +384,6 @@ Node *enqueue(FileSystemEntry *entry, bool dont_dequeue)
         pthread_mutex_unlock(&(get_playlist()->mutex));
 
         return first_enqueued_node;
-}
-
-static bool is_path_separator(char c)
-{
-        return c == '/' || c == '\\';
 }
 
 static bool is_path_in_directory(const char *path, const char *directory)
