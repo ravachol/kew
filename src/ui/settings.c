@@ -55,8 +55,6 @@ const char LAYOUT_FILE[] = "/layouts/current.layout";
 
 #define MAX_KEY_BINDINGS 200
 
-time_t last_time_app_ran;
-
 size_t keybinding_count = 0;
 
 typedef struct
@@ -1803,21 +1801,13 @@ void construct_app_settings(AppSettings *settings, KeyValuePair *pairs, int coun
         }
 }
 
-KeyValuePair *read_key_value_pairs(const char *file_path, int *count,
-                                   time_t *last_time_app_ran)
+static KeyValuePair *read_key_value_pairs(const char *file_path, int *count)
 {
+        *count = 0;
         FILE *file = fopen(file_path, "r");
         if (file == NULL) {
                 return NULL;
         }
-
-        struct stat file_stat;
-        if (stat(file_path, &file_stat) == -1) {
-                return NULL;
-        }
-
-        // Save the modification time (mtime) of the file
-        *last_time_app_ran = file_stat.st_mtime;
 
         KeyValuePair *pairs = NULL;
         int pair_count = 0;
@@ -2069,8 +2059,9 @@ void get_prefs(AppSettings *settings, UISettings *ui)
         // Move legacy state file to new location
         migrate_prefs_file(filepath);
 
-        KeyValuePair *pairs =
-            read_key_value_pairs(filepath, &pair_count, &(ui->last_time_app_ran));
+        // Editing kewrc must not advance the library change detection timestamp.
+        ui->last_time_app_ran = get_file_mtime(filepath);
+        KeyValuePair *pairs = read_key_value_pairs(filepath, &pair_count);
 
         free(filepath);
         construct_app_settings(settings, pairs, pair_count, true);
@@ -2104,8 +2095,7 @@ void get_config(AppSettings *settings, UISettings *ui)
                 fclose(file);
         }
 
-        KeyValuePair *pairs =
-            read_key_value_pairs(filepath, &pair_count, &(ui->last_time_app_ran));
+        KeyValuePair *pairs = read_key_value_pairs(filepath, &pair_count);
 
         free(filepath);
 
