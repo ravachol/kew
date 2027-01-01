@@ -9,9 +9,9 @@
 
 #include "library_ops.h"
 
-#include "common/model.h"
 #include "common/appstate.h"
 #include "common/common.h"
+#include "common/model.h"
 
 #include "common/model.h"
 #include "playlist_ops.h"
@@ -366,7 +366,7 @@ void *update_if_top_level_folders_mtimes_changed_thread(void *arg)
                 if (S_ISDIR(path_stat.st_mode)) {
 
                         if (get_modification_time(&path_stat) >
-                                ui->last_time_app_ran) {
+                            ui->last_time_app_ran) {
 
                                 update_library(path, args->wait_until_complete);
                                 break;
@@ -553,8 +553,7 @@ void enqueue_song(FileSystemEntry *child)
 
         child->is_enqueued = playlist->count;
 
-        if (node->prev)
-        {
+        if (node->prev) {
                 // Get the last entries enqueued number. This is the row number.
                 // It can be larger than the playlist count because we don't adjust it when songs are dequeued
                 // Our number has to be one larger than that number.
@@ -695,8 +694,7 @@ int enqueue_album(FileSystemEntry *firstChild, FileSystemEntry **first_enqueued)
         }
 
         for (int i = 0; i < numberOfEntries; i++) {
-                if (!discArray[i]->is_enqueued)
-                {
+                if (!discArray[i]->is_enqueued) {
                         enqueue_song(discArray[i]);
                         num_enqueued++;
                 }
@@ -737,16 +735,13 @@ int enqueue_children(FileSystemEntry *child,
 
                         int num_enq_files = 0;
 
-                        if (sort)
-                        {
+                        if (sort) {
                                 num_enq_files = enqueue_album(child, first_enqueued_entry);
                                 num_enqueued += num_enq_files;
 
                                 break;
-                        }
-                        else {
-                                if (!child->is_enqueued)
-                                {
+                        } else {
+                                if (!child->is_enqueued) {
                                         enqueue_song(child);
                                         num_enq_files = 1;
                                 }
@@ -899,15 +894,15 @@ void enqueue_m3u(const char *filepath, FileSystemEntry *library,
 
                 if (exists_file(normalized) < 0) {
 
+                        g_free(normalized);
+
+                        normalized = g_build_filename(model->library->full_path, trimmed_line, NULL);
+
+                        if (exists_file(normalized) < 0) {
                                 g_free(normalized);
-
-                                normalized = g_build_filename(model->library->full_path, trimmed_line, NULL);
-
-                                if (exists_file(normalized) < 0) {
-                                        g_free(normalized);
-                                        normalized = NULL;
-                                        continue;
-                                }
+                                normalized = NULL;
+                                continue;
+                        }
                 }
 
                 Node *found = find_path_in_playlist(normalized, playlist);
@@ -940,12 +935,12 @@ void enqueue_m3u(const char *filepath, FileSystemEntry *library,
                         Node *node2 = NULL;
                         create_node(&node2, normalized, id);
                         node2->tracklist_id = node1->tracklist_id;
-                        if (add_to_list(playlist, node2) == -1)
+                        if (add_to_list(playlist, node2) == -1) {
                                 destroy_node(node2);
-
-
-                        if (*first_enqueued_node == NULL)
-                                *first_enqueued_node = node1;
+                                // Also roll back the insertion of node1.
+                        } else if (*first_enqueued_node == NULL) {
+                                *first_enqueued_node = node2;
+                        }
                 }
 
                 g_free(normalized);
@@ -1009,8 +1004,7 @@ void dequeue_m3u(const char *filepath, FileSystemEntry *library)
                 // which adds one node per path.
                 Node *node1 = find_last_path_in_playlist(normalized, unshuffled_playlist);
 
-                if (node1 == NULL)
-                {
+                if (node1 == NULL) {
                         g_free(normalized);
 
                         normalized = g_build_filename(model->library->full_path, trimmed_line, NULL);

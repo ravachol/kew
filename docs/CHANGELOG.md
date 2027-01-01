@@ -16,6 +16,8 @@
 
 - Fix crash on playlist end. By @ravachol.
 
+- Fix M3U shuffle could corrupt the playlist. By @ravachol.
+
 - Fix visualizer audiobuffer bounds on sample rate changes and ring wrap. Several issues fixed. By @vefose.
 
 - Improved search. Fix ordered token matching and hierarchy fallback in search_match. By @vefose.
