@@ -12,6 +12,8 @@
 
 - Add option to auto-resume paused. By @toezcan.
 
+- Free the songdata->cover variable when it's no longer needed to reduce memory consumption. By @ravachol.
+
 #### Bug fixes
 
 - Fix crash on playlist end. By @ravachol.
@@ -57,8 +59,6 @@
 - Fix configuration values containing # are corrupted, because it was treated as a comment line. By @ravachol.
 
 - Detect and prevent circular layout references. By @ravachol.
-
-- free the songdata->cover variable when it's no longer needed to reduce memory consumption. By @ravachol.
 
 ## kew 4.4.6
 
