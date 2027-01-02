@@ -41,6 +41,9 @@ void library_init(bool set_enqueued_status);
  */
 void update_library(char *path, bool wait_until_complete);
 
+/** Wait for an outstanding rescan before tearing down the library and UI. */
+void library_wait_for_update(void);
+
 /**
  * @brief Prompt the user to decide whether to cache the current library.
  *

@@ -1749,13 +1749,10 @@ sound_result_t sound_load_song(const char *file_path, int is_first_decoder, int 
         if (model->state.settings.verbose_mode)
                 k_log("sound_load_song() entered");
 
-        sound_result_t sound_result = SOUND_OK;
+        if (find_codec_ops(file_path) == NULL)
+                return SOUND_ERROR_SONG;
 
-        if (find_codec_ops(file_path) == NULL) {
-                sound_result = SOUND_ERROR_SONG;
-                return sound_result;
-        }
-
+        song_loader_wait();
         atomic_store(&sound_s->last_track, false);
         c_strcpy(loader_data->file_path, file_path,
                  sizeof(loader_data->file_path));
@@ -1769,10 +1766,15 @@ sound_result_t sound_load_song(const char *file_path, int is_first_decoder, int 
                 return SOUND_OK;
         }
 
-        pthread_t loading_thread;
-        pthread_create(&loading_thread, NULL, songdata_reader_thread, ps);
+        int err = pthread_create(&loader_data->reader, NULL, songdata_reader_thread, ps);
+        if (err == 0) {
+                loader_data->reader_joinable = true;
+        } else {
+                k_log("Could not start song reader (%d), loading synchronously", err);
+                songdata_reader_thread(ps);
+        }
 
-        return sound_result;
+        return SOUND_OK;
 }
 
 void sound_switch_track_immediate(void)
@@ -1782,6 +1784,7 @@ void sound_switch_track_immediate(void)
 
 void sound_shutdown(void)
 {
+        song_loader_wait();
         if (is_context_initialized()) {
                 cleanup_playback_device();
                 cleanup_audio_context();

@@ -47,6 +47,14 @@ LoaderData *get_loader_data(void)
         return &loader_data;
 }
 
+void song_loader_wait(void)
+{
+        if (loader_data.reader_joinable) {
+                pthread_join(loader_data.reader, NULL);
+                loader_data.reader_joinable = false;
+        }
+}
+
 int defaultColorRed;
 int defaultColorGreen;
 int defaultColorBlue;

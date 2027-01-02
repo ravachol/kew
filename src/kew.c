@@ -257,6 +257,8 @@ void songdata_shutdown(void)
  */
 void kew_shutdown()
 {
+        song_loader_wait();
+        library_wait_for_update();
         Model *model = get_model();
         bool no_music_found = (model->library == NULL || model->library->children == NULL);
 

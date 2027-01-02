@@ -205,20 +205,22 @@ typedef struct
         Model *model;
 } UpdateLibraryArgs;
 
+static GMutex update_mutex;
+static GCond update_finished;
+
+void library_wait_for_update(void)
+{
+        Model *model = get_model();
+        g_mutex_lock(&update_mutex);
+        while (model->updating_library)
+                g_cond_wait(&update_finished, &update_mutex);
+        g_mutex_unlock(&update_mutex);
+}
+
 void *update_library_thread(void *arg)
 {
         UpdateLibraryArgs *args = arg;
-
-        if (args == NULL)
-                return NULL;
-
         Model *model = args->model;
-
-        if (model->updating_library)
-                return NULL;
-
-        model->updating_library = true;
-
         char *path = args->path;
         int tmp_directory_tree_entries = 0;
 
@@ -230,10 +232,7 @@ void *update_library_thread(void *arg)
 
         if (!tmp) {
                 perror("create_directory_tree");
-                free(args->path);
-                free(args);
-                model->updating_library = false;
-                return NULL;
+                goto done;
         }
 
         pthread_mutex_lock(&(model->state.library_mutex));
@@ -257,12 +256,15 @@ void *update_library_thread(void *arg)
         c_sleep(1000); // Don't refresh immediately or we risk the error message
                        // not clearing
 
-        free(args->path);
-        free(args);
-        model->updating_library = false;
-
         pthread_mutex_unlock(&(model->state.library_mutex));
 
+done:
+        free(args->path);
+        free(args);
+        g_mutex_lock(&update_mutex);
+        model->updating_library = false;
+        g_cond_broadcast(&update_finished);
+        g_mutex_unlock(&update_mutex);
         return NULL;
 }
 
@@ -277,15 +279,37 @@ void update_library(char *path, bool wait_until_complete)
                 return; // handle allocation failure
 
         args->path = strdup(path);
+        if (!args->path) {
+                free(args);
+                return;
+        }
         args->model = model;
 
-        if (pthread_create(&thread_id, NULL, update_library_thread, args) != 0) {
-                perror("Failed to create thread");
+        g_mutex_lock(&update_mutex);
+        if (model->updating_library) {
+                g_mutex_unlock(&update_mutex);
+                free(args->path);
+                free(args);
+                if (wait_until_complete)
+                        library_wait_for_update();
                 return;
         }
 
+        int err = pthread_create(&thread_id, NULL, update_library_thread, args);
+        if (err != 0) {
+                g_mutex_unlock(&update_mutex);
+                k_log("Failed to start library update (%d)", err);
+                free(args->path);
+                free(args);
+                return;
+        }
+        model->updating_library = true;
+        g_mutex_unlock(&update_mutex);
+
         if (wait_until_complete)
                 pthread_join(thread_id, NULL);
+        else
+                pthread_detach(thread_id);
 
         model->state.settings.last_time_app_ran = time(NULL);
         model->state.settings.currentSongId = -1;

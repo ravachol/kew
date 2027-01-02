@@ -32,6 +32,8 @@ typedef struct
         bool dirty;
 
         pthread_mutex_t mutex;
+        pthread_t reader;
+        bool reader_joinable;
 } LoaderData;
 
 /**
@@ -41,6 +43,9 @@ typedef struct
  *
  */
 LoaderData *get_loader_data(void);
+
+/** Reap the previous reader before reusing or destroying its shared state. */
+void song_loader_wait(void);
 
 /**
  * @brief Loads all runtime data associated with a song file.
