@@ -12,7 +12,10 @@
 
 - Add option to auto-resume paused. By @toezcan.
 
-- Free the songdata->cover variable when it's no longer needed to reduce memory consumption. By @ravachol.
+Reduce memory usage through a few optimizations:
+  - Free the songdata->cover variable when it's no longer needed to reduce memory consumption.
+  - Resize the cover to max 1024 pixels.
+  - Don't re-read the cover from file when drawing the ascii cover, since it's already in memory.
 
 #### Bug fixes
 

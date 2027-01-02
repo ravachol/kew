@@ -5,6 +5,8 @@
  */
 
 #define twp_IMPLEMENTATION
+#define MAX_COVER_DIMENSION 1024
+
 #include "../include/tinywebp/tiny_webp.h"
 
 #include "song_loader.h"
@@ -546,6 +548,28 @@ void load_meta_data(SongData *songdata)
         } else {
 
                 songdata->cover = get_bitmap(songdata->cover_art_path, &(songdata->coverWidth), &(songdata->coverHeight));
+        }
+
+        // Resize to MAX_COVER_DIMENSION pixels
+        if (songdata->cover) {
+                int w = songdata->coverWidth;
+                int h = songdata->coverHeight;
+
+                if (w > MAX_COVER_DIMENSION || h > MAX_COVER_DIMENSION) {
+                        double scale = (double)MAX_COVER_DIMENSION / MAX(w, h);
+                        int new_w = MAX(1, (int)(w * scale + 0.5));
+                        int new_h = MAX(1, (int)(h * scale + 0.5));
+
+                        unsigned char *resized = image_resize_uint8_srgb(
+                            songdata->cover, w, h, NULL, new_w, new_h, 4);
+
+                        if (resized) {
+                                image_free(songdata->cover);
+                                songdata->cover = resized;
+                                songdata->coverWidth = new_w;
+                                songdata->coverHeight = new_h;
+                        }
+                }
         }
 
         // Fetch homepage from artist db

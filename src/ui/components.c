@@ -558,7 +558,8 @@ static FileSystemEntry *component_library_helper_render_node(const Model *model,
                         draw_buffer_set_string(buf, draw_row, draw_col, empty_space, item_style);
 
                         const char *prefix = entry->is_enqueued
-                                                 ? (entry->is_directory ? "*  " : " * ") : "   ";
+                                                 ? (entry->is_directory ? "*  " : " * ")
+                                                 : "   ";
                         int prefix_len = 3;
 
                         if (max_name_width < extra_indent)
@@ -879,7 +880,7 @@ static void render_glimmer_frame(const Model *model, DrawBuffer *buf, const char
         draw_buffer_set_string_truncated(buf, row, draw_col, icons, max_width, style);
 }
 
-static int draw_cover_ascii(const TermSize *term_size, const char *path, int row, int col,
+static int draw_cover_ascii(const TermSize *term_size, const SongData *songdata, int row, int col,
                             unsigned int height, bool centered,
                             DrawBuffer *buf, DirtyFlags dirty)
 {
@@ -903,10 +904,10 @@ static int draw_cover_ascii(const TermSize *term_size, const char *path, int row
         float aspect = (float)cell_height / (float)cell_width;
         unsigned int corr_w = (unsigned int)(height * aspect);
 
-        int rwidth, rheight, rchannels;
+        int rwidth = songdata->coverWidth;
+        int rheight = songdata->coverHeight;
 
-        unsigned char *read_data =
-            image_load_rgb(path, &rwidth, &rheight, &rchannels);
+        const unsigned char *read_data = songdata->cover;
 
         if (!read_data)
                 return -1;
@@ -924,33 +925,24 @@ static int draw_cover_ascii(const TermSize *term_size, const char *path, int row
             calloc((size_t)3 * corr_w * height, 1);
 
         if (!composed) {
-                image_free(read_data);
                 return -1;
         }
 
-        unsigned char *fit_pixels = read_data;
-        bool did_resize = false;
+        const unsigned char *fit_pixels = read_data;
+
+        unsigned char *resized = NULL;
 
         if (fit_w != rwidth || fit_h != rheight) {
+                resized = image_resize_uint8_srgb(
+                    read_data, rwidth, rheight,
+                    NULL, fit_w, fit_h, 4);
 
-                fit_pixels = malloc((size_t)3 * fit_w * fit_h);
-
-                if (!fit_pixels) {
-                        image_free(read_data);
+                if (!resized) {
                         free(composed);
                         return -1;
                 }
 
-                image_resize_uint8_srgb(read_data,
-                                        rwidth,
-                                        rheight,
-                                        fit_pixels,
-                                        fit_w,
-                                        fit_h,
-                                        3);
-
-                image_free(read_data);
-                did_resize = true;
+                fit_pixels = resized;
         }
 
         int off_x = ((int)corr_w - fit_w) / 2;
@@ -967,7 +959,7 @@ static int draw_cover_ascii(const TermSize *term_size, const char *path, int row
                         size_t src =
                             ((size_t)y * (size_t)fit_w +
                              (size_t)x) *
-                            3;
+                            4;
 
                         composed[dst + 0] = fit_pixels[src + 0];
                         composed[dst + 1] = fit_pixels[src + 1];
@@ -975,10 +967,7 @@ static int draw_cover_ascii(const TermSize *term_size, const char *path, int row
                 }
         }
 
-        if (did_resize)
-                free(fit_pixels);
-        else
-                image_free(fit_pixels);
+        image_free(resized);        
 
         // Buffer coordinates are usually 0-based.
         if (centered && term_size->cols > 0)
@@ -1075,7 +1064,7 @@ ComponentMsg component_side_cover(const Model *model, k_Rect region, DrawBuffer 
                 if (dirty & DIRTY_SONG) {
 
                         if (ui->coverAnsi) {
-                                draw_cover_ascii(term_size, songdata->cover_art_path,
+                                draw_cover_ascii(term_size, songdata,
                                                  row, col, target_height,
                                                  false, buf, dirty);
                                 corrected_height = target_height + 1;
@@ -1197,7 +1186,7 @@ ComponentMsg component_cover(const Model *model, k_Rect region, DrawBuffer *buf,
                 return (ComponentMsg){0};
 
         if (state->settings.coverAnsi && songdata->cover) {
-                draw_cover_ascii(&model->term_size, songdata->cover_art_path,
+                draw_cover_ascii(&model->term_size, songdata,
                                  row, region.col,
                                  region.height, false, buf, dirty);
         }
@@ -1235,7 +1224,7 @@ ComponentMsg component_cover_centered(const Model *model, k_Rect region, DrawBuf
                 return (ComponentMsg){0};
 
         if (state->settings.coverAnsi && songdata->cover) {
-                draw_cover_ascii(&model->term_size, songdata->cover_art_path,
+                draw_cover_ascii(&model->term_size, songdata,
                                  region.row, region.col,
                                  region.height, true, buf, dirty);
         }
@@ -1247,8 +1236,7 @@ ComponentMsg component_cover_centered(const Model *model, k_Rect region, DrawBuf
         // draw visualizations wider
         bool draw_wide = false;
 
-        if (model->state.settings.visualizationsEnabled)
-        {
+        if (model->state.settings.visualizationsEnabled) {
                 draw_wide = true;
         }
 
@@ -1351,7 +1339,7 @@ ComponentMsg component_landscape_cover(const Model *model, k_Rect region,
 
         if (ui->coverAnsi) {
                 draw_cover_ascii(&model->term_size,
-                                 songdata->cover_art_path,
+                                 songdata,
                                  row,
                                  col,
                                  target_height,
@@ -3544,7 +3532,7 @@ static bool search_result_is_visible(const Model *model, GHashTable *results,
 }
 
 static const FileSystemEntry *search_display_parent(const Model *model, GHashTable *results,
-                                                     const FileSystemEntry *entry)
+                                                    const FileSystemEntry *entry)
 {
         for (const FileSystemEntry *parent = entry->parent; parent && parent->parent;
              parent = parent->parent) {
@@ -3595,7 +3583,7 @@ static bool folder_contains(const FileSystemEntry *folder, const FileSystemEntry
 }
 
 static FileSystemEntry *search_open_ancestor_for_entry(FileSystemEntry *open_dir,
-                                                        const FileSystemEntry *entry)
+                                                       const FileSystemEntry *entry)
 {
         while (open_dir && open_dir->parent && !folder_contains(open_dir, entry))
                 open_dir = open_dir->parent;
@@ -3822,7 +3810,8 @@ ComponentMsg component_search_results(const Model *model, k_Rect region, DrawBuf
                 chosen_row = 0;
 
         int start = chosen_row > region.height / 2
-                        ? chosen_row - region.height / 2 : 0;
+                        ? chosen_row - region.height / 2
+                        : 0;
         int max_name_width = region.width - 5;
         if (!ui->hideSideCover)
                 max_name_width -= region.col / 4;
@@ -3845,10 +3834,12 @@ ComponentMsg component_search_results(const Model *model, k_Rect region, DrawBuf
                 char label[1024];
                 if (entry->is_directory) {
                         char *upper = entry->parent == model->library
-                                          ? string_to_upper(entry->name) : NULL;
+                                          ? string_to_upper(entry->name)
+                                          : NULL;
                         snprintf(label, sizeof(label), "%s %s",
                                  search_directory_is_open(model, entry)
-                                     ? "\uf07c" : "\uf07b",
+                                     ? "\uf07c"
+                                     : "\uf07b",
                                  upper ? upper : entry->name);
                         g_free(upper);
                 } else {
