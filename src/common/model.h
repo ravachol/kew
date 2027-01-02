@@ -238,8 +238,9 @@ typedef struct {
 } Pane;
 
 typedef struct {
-        Pane panes[MAX_PANES];
+        Pane *panes;
         int pane_count;
+        int pane_capacity;
         k_Size height;
         int col;
         int resolved_height; // set by layout_reflow()

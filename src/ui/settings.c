@@ -2981,8 +2981,25 @@ static Layout *load_nested_layout(const char *layout_name, const char **ancestor
                 // Start new pane
                 if (strcmp(e->key, "pane") == 0) {
 
-                        if (current_row->pane_count >= MAX_PANES)
+                        if (current_row->pane_count >= MAX_PANES) {
+                                // Ignore the rest of this row, including excess pane properties.
+                                current_row = NULL;
+                                current_pane = NULL;
                                 continue;
+                        }
+
+                        if (current_row->pane_count == current_row->pane_capacity) {
+                                int capacity = current_row->pane_capacity ? current_row->pane_capacity * 2 : 2;
+                                capacity = MIN(capacity, MAX_PANES);
+                                Pane *panes = realloc(current_row->panes, capacity * sizeof(*panes));
+                                if (!panes) {
+                                        set_error_message("Out of memory while loading layout.");
+                                        layout_destroy(layout);
+                                        return NULL;
+                                }
+                                current_row->panes = panes;
+                                current_row->pane_capacity = capacity;
+                        }
 
                         current_pane =
                             &current_row->panes[current_row->pane_count++];

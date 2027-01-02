@@ -1197,6 +1197,7 @@ void layout_destroy(Layout *layout)
                                 pane->child = NULL;
                         }
                 }
+                free(row->panes);
         }
 
         free(layout);
