@@ -690,5 +690,10 @@ SongData *load_song_data(char *file_path)
         load_color(songdata);
         load_kmeans_palette(songdata->cover, songdata->coverWidth, songdata->coverHeight, songdata->kmeans_palette);
 
+        if (songdata->cover) {
+                image_free(songdata->cover);
+                songdata->cover = NULL;
+        }
+
         return songdata;
 }

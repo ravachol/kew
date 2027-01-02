@@ -58,6 +58,8 @@
 
 - Detect and prevent circular layout references. By @ravachol.
 
+- free the songdata->cover variable when it's no longer needed to reduce memory consumption. By @ravachol.
+
 ## kew 4.4.6
 
 #### Enhancements
