@@ -84,6 +84,7 @@ Visualizations g_viz = {
     .provider = "pmstream",
     .mode = VIZ_ASCII};
 
+#define VISUALIZATIONS_INITIAL_BUF (64 * 1024)
 #define VISUALIZATIONS_MAX_BUF (8 * 1024 * 1024)
 #define MAX_HEIGHT 4000
 
@@ -396,6 +397,26 @@ int calc_visualizations_width(int height)
         return width;
 }
 
+static bool reserve_viz_buffer(char **buffer, size_t *capacity, size_t required)
+{
+        if (required > VISUALIZATIONS_MAX_BUF)
+                return false;
+        if (required <= *capacity)
+                return true;
+
+        size_t size = *capacity ? *capacity : VISUALIZATIONS_INITIAL_BUF;
+        while (size < required)
+                size = MIN(size * 2, VISUALIZATIONS_MAX_BUF);
+
+        char *grown = realloc(*buffer, size);
+        if (!grown)
+                return false;
+
+        *buffer = grown;
+        *capacity = size;
+        return true;
+}
+
 static void *visualizer_thread(void *arg)
 {
         VisualizationsThreadArgs *args = (VisualizationsThreadArgs *)arg;
@@ -415,25 +436,6 @@ static void *visualizer_thread(void *arg)
                 height = MAX_HEIGHT;
 
         int synced = 0;
-        int ok;
-
-        pthread_mutex_lock(&g_viz.lock);
-        if (!g_viz.frame) {
-                g_viz.frame = malloc(VISUALIZATIONS_MAX_BUF);
-                if (g_viz.frame)
-                        g_viz.frame_capacity = VISUALIZATIONS_MAX_BUF;
-        }
-        ok = (g_viz.frame != NULL);
-        if (ok) {
-                g_viz.frame[0] = '\0';
-                visualizations_new_frame = 0; // don't show a stale frame from the previous run
-        }
-        pthread_mutex_unlock(&g_viz.lock);
-
-        if (!ok)
-                quit();
-
-        g_viz.frame[0] = '\0';
 
         while (atomic_load_explicit(&g_viz.running, memory_order_acquire)) {
 
@@ -461,7 +463,8 @@ static void *visualizer_thread(void *arg)
                 }
 
                 size_t pos = 0;
-                char *buf = malloc(VISUALIZATIONS_MAX_BUF);
+                size_t capacity = VISUALIZATIONS_INITIAL_BUF;
+                char *buf = malloc(capacity);
 
                 if (!buf) {
                         viz_stop(pid, fd);
@@ -493,7 +496,7 @@ static void *visualizer_thread(void *arg)
                                 break;
                         }
 #endif
-                        ssize_t r = read(fd, buf + pos, VISUALIZATIONS_MAX_BUF - pos);
+                        ssize_t r = read(fd, buf + pos, capacity - pos);
 
                         if (r <= 0)
                                 break; // EOF or error
@@ -519,10 +522,12 @@ static void *visualizer_thread(void *arg)
                                                 continue;
                                         }
 
-                                        if (frame_len < VISUALIZATIONS_MAX_BUF && pthread_mutex_trylock(&g_viz.lock) == 0) {
-                                                memcpy(g_viz.frame, buf + start, frame_len);
-                                                g_viz.frame[frame_len] = '\0';
-                                                visualizations_new_frame = 1;
+                                        if (pthread_mutex_trylock(&g_viz.lock) == 0) {
+                                                if (reserve_viz_buffer(&g_viz.frame, &g_viz.frame_capacity, frame_len + 1)) {
+                                                        memcpy(g_viz.frame, buf + start, frame_len);
+                                                        g_viz.frame[frame_len] = '\0';
+                                                        visualizations_new_frame = 1;
+                                                }
                                                 pthread_mutex_unlock(&g_viz.lock);
                                         }
 
@@ -533,22 +538,17 @@ static void *visualizer_thread(void *arg)
 
                         // Move leftover bytes to the start of buffer for next read
                         pos = end - start;
-                        if (pos > 0) {
+                        if (start && pos)
                                 memmove(buf, buf + start, pos);
-                        } else {
-                                pos = 0;
-                        }
 
-                        // If buffer overflows, skip frame to avoid corruption
-                        if (pos >= VISUALIZATIONS_MAX_BUF) {
+                        if (pos == capacity && !reserve_viz_buffer(&buf, &capacity, pos + 1)) {
+                                // Discard through the next delimiter, even if it spans reads.
                                 pos = 0;
-                                nl_streak = 0;
                                 synced = 0;
                         }
                 }
 
-                if (buf)
-                        free(buf);
+                free(buf);
                 viz_stop(pid, fd);
 
                 if (atomic_load_explicit(&g_viz.running, memory_order_acquire))
@@ -644,10 +644,10 @@ void visualizations_shutdown()
         pthread_join(g_viz.thread, NULL); // Wait until it finishes
 
         pthread_mutex_lock(&g_viz.lock);
-        if (g_viz.frame) {
-                free(g_viz.frame);
-                g_viz.frame = NULL;
-        }
+        free(g_viz.frame);
+        g_viz.frame = NULL;
+        g_viz.frame_capacity = 0;
+        visualizations_new_frame = 0;
         pthread_mutex_unlock(&g_viz.lock);
 
         model->state.ui.visualizations_started = false;

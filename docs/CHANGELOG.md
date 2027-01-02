@@ -17,6 +17,7 @@ Reduce memory usage through a few optimizations:
   - Resize the cover to max 1024 pixels. A few megabytes saved depending on the cover size.
   - Don't re-read the cover from file when drawing the ascii cover, since it's already in memory.
   - Allocate layout panes dynamically instead of using an array. <10MB
+  - Reduce external visualization buffers. Mainly reduces unnecessary heap reservations.
 
 #### Bug fixes
 
